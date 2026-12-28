@@ -428,43 +428,63 @@
     a.download = name; a.click();
   }
 
+  let audioCtx = null, analyser = null, micStream = null, soundLoop = null, activeType = 'EP';
+
+  function setVoiceType(t) {
+    activeType = t;
+    ['EP','RU','RK','RP'].forEach(k => {
+      const b = document.getElementById('btn' + k);
+      b.style.outline = (k === t) ? '3px solid #fff' : 'none';
+    });
+  }
+
   async function toggleVoice() {
     const badge = document.getElementById('voiceBadge');
-    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SR) { alert('Voz no disponible en este navegador/WebView.'); return; }
     if (isListening) {
-      isListening = false; if (recognition) recognition.stop();
-      badge.innerText = 'Voz: Apagada'; badge.className = 'badge'; return;
+      isListening = false;
+      clearInterval(soundLoop);
+      if (micStream) micStream.getTracks().forEach(t => t.stop());
+      badge.innerText = 'Voz: Apagada'; badge.className = 'badge';
+      return;
     }
-    try { await navigator.mediaDevices.getUserMedia({ audio: true }); }
-    catch (e) { badge.innerText = 'Micro Denegado'; badge.className = 'badge error'; return; }
+    try {
+      micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const src = audioCtx.createMediaStreamSource(micStream);
+      analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 256;
+      src.connect(analyser);
+      const data = new Uint8Array(analyser.frequencyBinCount);
 
-    keepAwake();
-    recognition = new SR();
-    recognition.lang = 'es-ES'; recognition.continuous = false; recognition.interimResults = true;
-    recognition.onstart = () => { isListening = true; badge.innerText = 'Escuchando...'; badge.className = 'badge listening'; };
-    recognition.onresult = (ev) => {
-      let t = '';
-      for (let i = ev.resultIndex; i < ev.results.length; i++) { t += ev.results[i][0].transcript; }
-      t = t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-      badge.innerText = 'Oido: ' + t.slice(-15);
-      let matched = null;
-      if (t.includes('reposicion') || t.includes('paleta') || t.includes('rp') || t.includes('picking')) matched = 'RP';
-      else if (t.includes('dinamica') || t.includes('merma') || t.includes('rk') || t.includes('carril')) matched = 'RK';
-      else if (t.includes('reubicacion') || t.includes('f10') || t.includes('cambio') || t.includes('ru')) matched = 'RU';
-      else if (t.includes('entrada') || t.includes('listo') || t.includes('muelle') || t.includes('ep')) matched = 'EP';
-      if (matched) {
-        addMov(matched, 'Voz');
-        try { recognition.abort(); } catch (e) {}
-      }
-    };
-    recognition.onend = () => { if (isListening) setTimeout(() => { try { recognition.start(); } catch (e) {} }, 700); };
-    recognition.start();
+      isListening = true;
+      keepAwake();
+      badge.className = 'badge listening';
+
+      soundLoop = setInterval(() => {
+        if (!isListening) return;
+        analyser.getByteFrequencyData(data);
+        let sum = 0;
+        for (let i = 0; i < data.length; i++) sum += data[i];
+        const vol = Math.round(sum / data.length);
+        badge.innerText = `Voz [${activeType}] Nivel: ${vol}`;
+        if (vol > 45) {
+          addMov(activeType, 'Voz');
+        }
+      }, 150);
+    } catch (e) {
+      badge.innerText = 'Micro Denegado'; badge.className = 'badge error';
+    }
   }
+
+  const origAddMov = addMov;
+  addMov = function(type, src = 'Manual') {
+    setVoiceType(type);
+    origAddMov(type, src);
+  };
 
   setInterval(updateUI, 1000);
   updateUI();
+  setVoiceType('EP');
 </script>
 </body>
 </html>
-
