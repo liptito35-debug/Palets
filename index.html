@@ -441,16 +441,24 @@
 
     keepAwake();
     recognition = new SR();
-    recognition.lang = 'es-ES'; recognition.continuous = true; recognition.interimResults = false;
+    recognition.lang = 'es-ES'; recognition.continuous = false; recognition.interimResults = true;
     recognition.onstart = () => { isListening = true; badge.innerText = 'Escuchando...'; badge.className = 'badge listening'; };
     recognition.onresult = (ev) => {
-      const t = ev.results[ev.results.length - 1][0].transcript.trim().toLowerCase();
-      if (t.includes('reposicion') || t.includes('paleta') || t.includes('rp')) addMov('RP', 'Voz');
-      else if (t.includes('dinamica') || t.includes('merma') || t.includes('rk')) addMov('RK', 'Voz');
-      else if (t.includes('reubicacion') || t.includes('f10') || t.includes('ru')) addMov('RU', 'Voz');
-      else if (t.includes('entrada') || t.includes('listo') || t.includes('ep')) addMov('EP', 'Voz');
+      let t = '';
+      for (let i = ev.resultIndex; i < ev.results.length; i++) { t += ev.results[i][0].transcript; }
+      t = t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+      badge.innerText = 'Oido: ' + t.slice(-15);
+      let matched = null;
+      if (t.includes('reposicion') || t.includes('paleta') || t.includes('rp') || t.includes('picking')) matched = 'RP';
+      else if (t.includes('dinamica') || t.includes('merma') || t.includes('rk') || t.includes('carril')) matched = 'RK';
+      else if (t.includes('reubicacion') || t.includes('f10') || t.includes('cambio') || t.includes('ru')) matched = 'RU';
+      else if (t.includes('entrada') || t.includes('listo') || t.includes('muelle') || t.includes('ep')) matched = 'EP';
+      if (matched) {
+        addMov(matched, 'Voz');
+        try { recognition.abort(); } catch (e) {}
+      }
     };
-    recognition.onend = () => { if (isListening) setTimeout(() => { try { recognition.start(); } catch (e) {} }, 300); };
+    recognition.onend = () => { if (isListening) setTimeout(() => { try { recognition.start(); } catch (e) {} }, 700); };
     recognition.start();
   }
 
@@ -459,3 +467,4 @@
 </script>
 </body>
 </html>
+
