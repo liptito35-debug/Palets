@@ -9,16 +9,16 @@
   * { box-sizing:border-box; font-family:system-ui,-apple-system,sans-serif; user-select:none; -webkit-user-select:none; }
   body { margin:0; padding:10px; background:var(--bg); color:var(--text); display:flex; flex-direction:column; gap:8px; min-height:100vh; }
   .top-bar { display:flex; justify-content:space-between; align-items:center; background:var(--card); padding:8px 12px; border-radius:10px; }
-  .date-str { font-size:0.78rem; color:#38bdf8; font-weight:700; text-transform:capitalize; }
+  .date-str { font-size:0.78rem; color:#38bdf8; font-weight:700; }
   .badge { padding:4px 9px; border-radius:16px; font-size:0.74rem; font-weight:bold; background:#334155; max-width:54%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .badge.listening { background:var(--green); } .badge.error { background:var(--red); }
   .tabs { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
   .tab-btn { background:#1e293b; color:var(--muted); border:1px solid #334155; padding:9px; border-radius:10px; font-weight:700; font-size:0.84rem; }
   .tab-btn.active { background:var(--blue); color:#fff; border-color:var(--blue); }
   .shift-btns { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
-  .btn-start { background:#16a34a; color:#fff; border:none; border-radius:10px; padding:11px; font-weight:800; font-size:0.85rem; }
+  .btn-start { background:#16a34a; color:#fff; border:none; border-radius:10px; padding:12px; font-weight:800; font-size:0.86rem; }
   .btn-start.started { background:#1e293b; border:1px solid #16a34a; color:#4ade80; }
-  .btn-end { background:#b91c1c; color:#fff; border:none; border-radius:10px; padding:11px; font-weight:800; font-size:0.85rem; }
+  .btn-end { background:#b91c1c; color:#fff; border:none; border-radius:10px; padding:12px; font-weight:800; font-size:0.86rem; }
   .main-box { background:var(--card); border-radius:14px; padding:10px; text-align:center; border:3px solid #334155; }
   .main-box.ok { border-color:var(--green); } .main-box.warn { border-color:var(--yellow); } .main-box.bad { border-color:var(--red); }
   .big-num { font-size:3.5rem; font-weight:900; line-height:1; }
@@ -31,8 +31,7 @@
     box-shadow:0 4px 10px rgba(0,0,0,0.3);
   }
   .mov-btn:active { transform:scale(0.97); } .mov-btn:disabled { opacity:0.45; }
-  .mov-btn.selected { outline:3px solid #fff; }
-  .mov-btn span { font-size:1.1rem; } .mov-btn small { font-size:0.72rem; font-weight:600; opacity:0.9; }
+  .mov-btn span { font-size:1.05rem; } .mov-btn small { font-size:0.72rem; font-weight:600; opacity:0.9; }
   .ep { background:#2563eb; } .ru { background:#0284c7; } .rk { background:#d97706; } .rp { background:#7c3aed; }
   .stats-grid { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
   .stat { background:var(--card); padding:8px; border-radius:10px; }
@@ -49,8 +48,8 @@
 <body>
   <div class="top-bar">
     <div>
-      <div class="date-str" id="dateDisplay">Martes, 29 Dic</div>
-      <strong id="clock">14:00:00</strong> <small id="breakTag" style="color:#eab308;font-weight:bold;"></small>
+      <div class="date-str" id="dateDisplay">Cargando fecha...</div>
+      <strong id="clock">--:--:--</strong> <small id="breakTag" style="color:#eab308;font-weight:bold;"></small>
     </div>
     <span id="voiceBadge" class="badge">Voz: Apagada</span>
   </div>
@@ -75,16 +74,16 @@
 
     <div class="mov-grid">
       <button class="mov-btn ep" id="btnEP" onclick="addMov('EP','Toque')" disabled>
-        <span>EP · Entrada (<b id="cntEP">0</b>)</span><small id="avgEP">Media: --:-- · Di "Entrada"</small>
+        <span>EP - Entrada (<b id="cntEP">0</b>)</span><small id="avgEP">Media: --:--</small>
       </button>
       <button class="mov-btn ru" id="btnRU" onclick="addMov('RU','Toque')" disabled>
-        <span>RU · Reubic (<b id="cntRU">0</b>)</span><small id="avgRU">Media: --:-- · Di "Cambio"</small>
+        <span>RU - Reubic (<b id="cntRU">0</b>)</span><small id="avgRU">Media: --:--</small>
       </button>
       <button class="mov-btn rk" id="btnRK" onclick="addMov('RK','Toque')" disabled>
-        <span>RK · Dinamica (<b id="cntRK">0</b>)</span><small id="avgRK">Media: --:-- · Di "Dinamica"</small>
+        <span>RK - Dinamica (<b id="cntRK">0</b>)</span><small id="avgRK">Media: --:--</small>
       </button>
       <button class="mov-btn rp" id="btnRP" onclick="addMov('RP','Toque')" disabled>
-        <span>RP · Reposic (<b id="cntRP">0</b>)</span><small id="avgRP">Media: --:-- · Di "Reposicion"</small>
+        <span>RP - Reposic (<b id="cntRP">0</b>)</span><small id="avgRP">Media: --:--</small>
       </button>
     </div>
 
@@ -113,14 +112,14 @@
   let history = JSON.parse(localStorage.getItem('ill_history') || '[]');
   let recognition = null, isListening = false, wakeLock = null, lastTap = 0;
 
-  function beep(f = 880, d = 0.16) {
+  function beep(f, d) {
     try {
       const ctx = new (window.AudioContext || window.webkitAudioContext)();
       const o = ctx.createOscillator(), g = ctx.createGain();
-      o.frequency.value = f;
+      o.frequency.value = f || 880;
       g.gain.setValueAtTime(0.35, ctx.currentTime);
-      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + d);
-      o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime + d);
+      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + (d || 0.16));
+      o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime + (d || 0.16));
     } catch (e) {}
   }
 
@@ -145,7 +144,7 @@
     updateUI();
   }
 
-  function addMov(type, src = 'Toque') {
+  function addMov(type, src) {
     const nowMs = Date.now();
     if (nowMs - lastTap < ANTI_BOUNCE_MS) return;
     lastTap = nowMs;
@@ -155,7 +154,6 @@
     const prev = movs.length > 0 ? new Date(movs[movs.length - 1].ts) : new Date(shiftStart);
     let rawSec = Math.round((now - prev) / 1000);
 
-    // Descuento automatico de pausa + margen real (20:00 a 20:30)
     let breakSec = 0;
     const b1 = new Date(now); b1.setHours(20, 0, 0, 0);
     const b2 = new Date(now); b2.setHours(20, 30, 0, 0);
@@ -170,7 +168,7 @@
       ts: now.toISOString(),
       time: now.toTimeString().slice(0, 8),
       netSec: netSec,
-      src: src
+      src: src || 'Toque'
     });
 
     localStorage.setItem('ill_movs', JSON.stringify(movs));
@@ -200,8 +198,7 @@
       prod8h: Number(prod8h.toFixed(2)),
       ok: prod8h >= 25.5,
       counts: counts,
-      times: times,
-      movs: movs
+      times: times
     });
 
     localStorage.setItem('ill_history', JSON.stringify(history));
@@ -215,7 +212,7 @@
   }
   function undoLast() {
     if (movs.length === 0) return;
-    if (confirm('Borrar el ultimo movimiento registrado?')) {
+    if (confirm('Borrar el ultimo movimiento?')) {
       movs.pop();
       localStorage.setItem('ill_movs', JSON.stringify(movs));
       updateUI();
@@ -223,7 +220,7 @@
   }
 
   function clearCurrentDay() {
-    if (confirm('Borrar todos los datos del turno actual sin guardar?')) {
+    if (confirm('Borrar todos los datos del turno actual?')) {
       movs = [];
       shiftStart = null;
       localStorage.removeItem('ill_movs');
@@ -234,19 +231,19 @@
 
   function fmtSec(s) {
     const m = Math.floor(s / 60), sec = s % 60;
-    return `${m}m ${sec.toString().padStart(2, '0')}s`;
+    return m + 'm ' + (sec < 10 ? '0' : '') + sec + 's';
   }
 
   function updateUI() {
     const now = new Date();
     const dias = ['Domingo','Lunes','Martes','Miercoles','Jueves','Viernes','Sabado'];
     const meses = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
-    document.getElementById('dateDisplay').innerText = `${dias[now.getDay()]}, ${now.getDate()} ${meses[now.getMonth()]} ${now.getFullYear()}`;
+    document.getElementById('dateDisplay').innerText = dias[now.getDay()] + ', ' + now.getDate() + ' ' + meses[now.getMonth()] + ' ' + now.getFullYear();
     document.getElementById('clock').innerText = now.toTimeString().slice(0, 8);
 
     const mins = now.getHours() * 60 + now.getMinutes();
-    if (mins >= 1200 && mins < 1230) document.getElementById('breakTag').innerText = '[DESCANSO/MARGEN 20:00-20:30]';
-    else if (mins >= 1308) document.getElementById('breakTag').innerText = '[CIERRE NAVE 21:48]';
+    if (mins >= 1200 && mins < 1230) document.getElementById('breakTag').innerText = '[PAUSA 20:00-20:30]';
+    else if (mins >= 1308) document.getElementById('breakTag').innerText = '[CIERRE 21:48]';
     else document.getElementById('breakTag').innerText = '';
 
     const bStart = document.getElementById('btnStart');
@@ -273,19 +270,17 @@
 
     const total = movs.length;
     document.getElementById('totalPalets').innerText = total;
-    document.getElementById('rawCountLine').innerText = `EP: ${counts.EP} | RU: ${counts.RU} | RK: ${counts.RK} | RP: ${counts.RP}`;
+    document.getElementById('rawCountLine').innerText = 'EP: ' + counts.EP + ' | RU: ' + counts.RU + ' | RK: ' + counts.RK + ' | RP: ' + counts.RP;
 
     ['EP','RU','RK','RP'].forEach(k => {
       document.getElementById('cnt' + k).innerText = counts[k];
-      const lbl = k === 'EP' ? 'Entrada' : (k === 'RU' ? 'Cambio' : (k === 'RK' ? 'Dinamica' : 'Reposicion'));
       const avgStr = counts[k] > 0 ? fmtSec(Math.round(times[k] / counts[k])) : '--:--';
-      document.getElementById('avg' + k).innerText = `Media: ${avgStr} · Di "${lbl}"`;
+      document.getElementById('avg' + k).innerText = 'Media: ' + avgStr;
     });
 
     const prod8h = total / 8.0;
     document.getElementById('prod8h').innerText = prod8h.toFixed(2).replace('.', ',') + ' p/h';
 
-    // Ritmo efectivo descontando pausa 20:00-20:30 y topando fin operativo a las 21:48
     let pace = 0;
     if (shiftStart) {
       const stDate = new Date(shiftStart);
@@ -299,7 +294,6 @@
       const ov1 = Math.max(stDate.getTime(), b1.getTime()), ov2 = Math.min(endCap.getTime(), b2.getTime());
       if (ov2 > ov1) activeMs -= (ov2 - ov1);
       const effHours = Math.max(1 / 60, activeMs / 3600000);
-      // Proyeccion sobre las 7,30h efectivas reales de nave (14:00 a 21:48 menos 30m)
       pace = (total / effHours) * (7.30 / 8.0);
     }
     document.getElementById('prodPace').innerText = pace.toFixed(2).replace('.', ',') + ' p/h';
@@ -313,122 +307,91 @@
       stLine.innerText = 'Esperando primer movimiento...';
     } else if (pace >= 26.0) {
       box.classList.add('ok');
-      stLine.innerText = `OBJETIVO OK (${Math.round(pace * 8)} palets proyectados)`;
+      stLine.innerText = 'OBJETIVO OK (' + Math.round(pace * 8) + ' palets proyectados)';
     } else if (pace >= 25.5) {
       box.classList.add('warn');
-      stLine.innerText = `REDONDEO OK (${Math.round(pace * 8)} palets proyectados)`;
+      stLine.innerText = 'REDONDEO OK (' + Math.round(pace * 8) + ' palets proyectados)';
     } else {
       box.classList.add('bad');
-      const faltan = Math.max(0, 204 - total);
-      stLine.innerText = `RITMO BAJO · Faltan ${faltan} palets para 204`;
+      stLine.innerText = 'RITMO BAJO - Faltan ' + Math.max(0, 204 - total) + ' palets para 204';
     }
 
     const last = movs[movs.length - 1];
-    document.getElementById('lastTime').innerText = last ? `${fmtSec(last.netSec)} (${last.type})` : '--:--';
+    document.getElementById('lastTime').innerText = last ? fmtSec(last.netSec) + ' (' + last.type + ')' : '--:--';
     document.getElementById('avgAllTime').innerText = total > 0 ? fmtSec(Math.round(totalNetSec / total)) : '--:--';
 
     const log = document.getElementById('logBox');
     log.innerHTML = total === 0
       ? '<div style="text-align:center;color:var(--muted);">Sin movimientos hoy</div>'
       : movs.slice().reverse().map(m =>
-          `<div class="log-row">
-            <span><strong>#${m.id} [${m.type}]</strong> · ${m.time} <small>(${m.src})</small></span>
-            <span style="color:#38bdf8;font-weight:bold;">${fmtSec(m.netSec)}</span>
-          </div>`
+          '<div class="log-row"><span><strong>#' + m.id + ' [' + m.type + ']</strong> ' + m.time + ' (' + m.src + ')</span><span style="color:#38bdf8;font-weight:bold;">' + fmtSec(m.netSec) + '</span></div>'
         ).join('');
   }
   function renderMonth() {
     const v = document.getElementById('viewMonth');
     if (history.length === 0) {
-      v.innerHTML = '<div class="month-card" style="text-align:center;color:var(--muted);">Aun no has finalizado ninguna jornada. Pulsa "FINALIZAR JORNADA" al acabar tu turno para guardarlo aqui.</div>';
+      v.innerHTML = '<div class="month-card" style="text-align:center;color:var(--muted);">Aun no has finalizado ninguna jornada.</div>';
       return;
     }
-
     const sorted = history.slice().sort((a, b) => a.date.localeCompare(b.date));
     const currentMonth = new Date().toISOString().slice(0, 7);
     const monthDays = sorted.filter(d => d.month === currentMonth);
-    const listToShow = monthDays.length > 0 ? monthDays : sorted;
+    const list = monthDays.length > 0 ? monthDays : sorted;
 
-    let totDays = listToShow.length, totHoras = totDays * 8;
-    let totPalets = 0;
-    let sumC = { EP: 0, RU: 0, RK: 0, RP: 0 };
-    let sumT = { EP: 0, RU: 0, RK: 0, RP: 0 };
-
-    listToShow.forEach(d => {
+    let totDays = list.length, totHoras = totDays * 8, totPalets = 0;
+    let sumC = { EP: 0, RU: 0, RK: 0, RP: 0 }, sumT = { EP: 0, RU: 0, RK: 0, RP: 0 };
+    list.forEach(d => {
       totPalets += d.total;
-      ['EP','RU','RK','RP'].forEach(k => {
-        sumC[k] += (d.counts[k] || 0);
-        sumT[k] += (d.times ? (d.times[k] || 0) : 0);
-      });
+      ['EP','RU','RK','RP'].forEach(k => { sumC[k] += (d.counts[k] || 0); sumT[k] += (d.times ? (d.times[k] || 0) : 0); });
     });
 
-    const mediaExacta = totPalets / totHoras;
-    const cumple = mediaExacta >= 25.5;
-    const prodEntera = cumple ? Math.max(26, Math.floor(mediaExacta)) : Math.floor(mediaExacta);
+    const media = totPalets / totHoras;
+    const cumple = media >= 25.5;
+    const prodEnt = cumple ? Math.max(26, Math.floor(media)) : Math.floor(media);
     const eurProd = cumple ? (totHoras * 2.30) : 0;
-    const eurTotal = cumple ? (eurProd + 10.80 + 389.24) : 0;
+    const eurTot = cumple ? (eurProd + 10.80 + 389.24) : 0;
+    const avg = (k) => sumC[k] > 0 ? fmtSec(Math.round(sumT[k] / sumC[k])) : '--:--';
 
-    const avgStr = (k) => sumC[k] > 0 ? fmtSec(Math.round(sumT[k] / sumC[k])) : '--:--';
+    let html = '<div class="month-card" style="border:2px solid ' + (cumple ? '#16a34a' : '#dc2626') + ';">' +
+      '<div style="font-size:0.78rem;color:var(--muted);">MES ' + list[0].month + ' - ' + totDays + ' DIAS (' + totHoras + 'h)</div>' +
+      '<div style="font-size:2.3rem;font-weight:900;color:' + (cumple ? '#4ade80' : '#f87171') + ';">' + media.toFixed(2).replace('.', ',') + ' p/h <small style="font-size:1rem;">(Nomina: ' + prodEnt + ')</small></div>' +
+      '<div style="font-weight:bold;margin-bottom:6px;">' + (cumple ? 'OBJETIVO MENSUAL CUMPLIDO (>= 25,50 -> 26)' : 'POR DEBAJO DE 25,50 p/h') + '</div>' +
+      '<div style="font-size:0.83rem;line-height:1.55;">' +
+      'Total Palets: <strong>' + totPalets + '</strong><br>' +
+      'EP: ' + sumC.EP + ' (' + avg('EP') + ') | RU: ' + sumC.RU + ' (' + avg('RU') + ')<br>' +
+      'RK: ' + sumC.RK + ' (' + avg('RK') + ') | RP: ' + sumC.RP + ' (' + avg('RP') + ')<br>' +
+      'Plus Prod (' + totHoras + 'h x 2,30): <strong>' + eurProd.toFixed(2).replace('.', ',') + ' EUR</strong><br>' +
+      '+ PZ Extra (10,80) + PZ (389,24) = <strong style="color:#4ade80;">' + eurTot.toFixed(2).replace('.', ',') + ' EUR</strong></div></div>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px;">' +
+      '<button class="btn-sec" style="background:#4f46e5;" onclick="exportMonthCSV()">Exportar Mes CSV</button>' +
+      '<button class="btn-sec" style="background:#7f1d1d;" onclick="clearMonth()">Reiniciar Mes</button></div>';
 
-    let html = `
-      <div class="month-card" style="border:2px solid ${cumple ? '#16a34a' : '#dc2626'};">
-        <div style="font-size:0.78rem;color:var(--muted);">COMPUTO MENSUAL (${listToShow[0].month}) · ${totDays} DIAS (${totHoras}h)</div>
-        <div style="font-size:2.4rem;font-weight:900;color:${cumple ? '#4ade80' : '#f87171'};">
-          ${mediaExacta.toFixed(2).replace('.', ',')} p/h <small style="font-size:1rem;">(Nomina: ${prodEntera})</small>
-        </div>
-        <div style="font-weight:bold;margin-bottom:8px;">
-          ${cumple ? 'OBJETIVO MENSUAL CUMPLIDO (>= 25,50 -> 26)' : 'POR DEBAJO DE 25,50 p/h (SIN INCENTIVO)'}
-        </div>
-        <div style="font-size:0.83rem;line-height:1.55;">
-          • Total Palets Movidos: <strong>${totPalets}</strong><br>
-          • <strong>EP:</strong> ${sumC.EP} (Med: ${avgStr('EP')}) | <strong>RU:</strong> ${sumC.RU} (Med: ${avgStr('RU')})<br>
-          • <strong>RK:</strong> ${sumC.RK} (Med: ${avgStr('RK')}) | <strong>RP:</strong> ${sumC.RP} (Med: ${avgStr('RP')})<br>
-          • Plus Prod (${totHoras}h x 2,30): <strong>${eurProd.toFixed(2).replace('.', ',')} EUR</strong><br>
-          • + PZ Extra (10,80) + PZ (389,24) = <strong style="color:#4ade80;">${eurTotal.toFixed(2).replace('.', ',')} EUR</strong>
-        </div>
-      </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px;">
-        <button class="btn-sec" style="background:#4f46e5;" onclick="exportMonthCSV()">Exportar Mes CSV</button>
-        <button class="btn-sec" style="background:#7f1d1d;" onclick="clearMonth()">Reiniciar Mes</button>
-      </div>
-    `;
-
-    html += listToShow.slice().reverse().map(d => `
-      <div class="month-card" style="border-left:5px solid ${d.ok ? '#16a34a' : '#dc2626'};padding:9px 12px;">
-        <div style="display:flex;justify-content:space-between;font-weight:bold;">
-          <span>${d.date}</span>
-          <span style="color:${d.ok ? '#4ade80' : '#f87171'};">${d.total} palets (${d.prod8h.toFixed(2).replace('.', ',')} p/h)</span>
-        </div>
-        <div style="font-size:0.76rem;color:var(--muted);margin-top:3px;">
-          EP:${d.counts.EP} | RU:${d.counts.RU} | RK:${d.counts.RK} | RP:${d.counts.RP}
-        </div>
-      </div>
-    `).join('');
-
+    html += list.slice().reverse().map(d =>
+      '<div class="month-card" style="border-left:5px solid ' + (d.ok ? '#16a34a' : '#dc2626') + ';padding:9px 12px;">' +
+      '<div style="display:flex;justify-content:space-between;font-weight:bold;"><span>' + d.date + '</span>' +
+      '<span style="color:' + (d.ok ? '#4ade80' : '#f87171') + ';">' + d.total + ' palets (' + d.prod8h.toFixed(2).replace('.', ',') + ' p/h)</span></div>' +
+      '<div style="font-size:0.76rem;color:var(--muted);margin-top:3px;">EP:' + d.counts.EP + ' | RU:' + d.counts.RU + ' | RK:' + d.counts.RK + ' | RP:' + d.counts.RP + '</div></div>'
+    ).join('');
     v.innerHTML = html;
   }
 
   function clearMonth() {
-    if (confirm('Borrar todo el historial mensual guardado?')) {
-      history = [];
-      localStorage.removeItem('ill_history');
-      renderMonth();
-    }
+    if (confirm('Borrar todo el historial mensual?')) { history = []; localStorage.removeItem('ill_history'); renderMonth(); }
   }
 
   function exportDayCSV() {
     if (movs.length === 0) { alert('Sin datos hoy'); return; }
     const f = new Date().toISOString().slice(0, 10);
     let csv = 'Fecha;Num;Tipo;Hora;SegundosNetos;Origen\n';
-    movs.forEach(m => { csv += `${f};${m.id};${m.type};${m.time};${m.netSec};${m.src}\n`; });
-    downloadCSV(csv, `Palets_Dia_${f}.csv`);
+    movs.forEach(m => { csv += f + ';' + m.id + ';' + m.type + ';' + m.time + ';' + m.netSec + ';' + m.src + '\n'; });
+    downloadCSV(csv, 'Palets_Dia_' + f + '.csv');
   }
 
   function exportMonthCSV() {
     if (history.length === 0) { alert('Sin historial mensual'); return; }
     let csv = 'Mes;Fecha;TotalPalets;Prod8h;EP;RU;RK;RP;Cumple\n';
-    history.forEach(d => { csv += `${d.month};${d.date};${d.total};${d.prod8h};${d.counts.EP};${d.counts.RU};${d.counts.RK};${d.counts.RP};${d.ok ? 'SI' : 'NO'}\n`; });
-    downloadCSV(csv, `Palets_Mes_${new Date().toISOString().slice(0, 7)}.csv`);
+    history.forEach(d => { csv += d.month + ';' + d.date + ';' + d.total + ';' + d.prod8h + ';' + d.counts.EP + ';' + d.counts.RU + ';' + d.counts.RK + ';' + d.counts.RP + ';' + (d.ok ? 'SI' : 'NO') + '\n'; });
+    downloadCSV(csv, 'Palets_Mes_' + new Date().toISOString().slice(0, 7) + '.csv');
   }
 
   function downloadCSV(txt, name) {
@@ -440,7 +403,7 @@
   async function toggleVoice() {
     const badge = document.getElementById('voiceBadge');
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SR) { alert('Voz no disponible en este navegador.'); return; }
+    if (!SR) { alert('Voz no disponible.'); return; }
     if (isListening) {
       isListening = false; if (recognition) recognition.stop();
       badge.innerText = 'Voz: Apagada'; badge.className = 'badge'; return;
@@ -455,7 +418,7 @@
     recognition.onresult = (ev) => {
       let t = '';
       for (let i = ev.resultIndex; i < ev.results.length; i++) { t += ev.results[i][0].transcript; }
-      t = t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+      t = t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
       badge.innerText = 'Oido: ' + t.slice(-16);
       let matched = null;
       if (t.includes('reposicion') || t.includes('paleta') || t.includes('picking') || t.includes('rp')) matched = 'RP';
