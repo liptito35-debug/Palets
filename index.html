@@ -213,3 +213,266 @@
     updateUI();
     switchTab('month');
   }
+  function undoLast() {
+    if (movs.length === 0) return;
+    if (confirm('Borrar el ultimo movimiento registrado?')) {
+      movs.pop();
+      localStorage.setItem('ill_movs', JSON.stringify(movs));
+      updateUI();
+    }
+  }
+
+  function clearCurrentDay() {
+    if (confirm('Borrar todos los datos del turno actual sin guardar?')) {
+      movs = [];
+      shiftStart = null;
+      localStorage.removeItem('ill_movs');
+      localStorage.removeItem('ill_start');
+      updateUI();
+    }
+  }
+
+  function fmtSec(s) {
+    const m = Math.floor(s / 60), sec = s % 60;
+    return `${m}m ${sec.toString().padStart(2, '0')}s`;
+  }
+
+  function updateUI() {
+    const now = new Date();
+    const dias = ['Domingo','Lunes','Martes','Miercoles','Jueves','Viernes','Sabado'];
+    const meses = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+    document.getElementById('dateDisplay').innerText = `${dias[now.getDay()]}, ${now.getDate()} ${meses[now.getMonth()]} ${now.getFullYear()}`;
+    document.getElementById('clock').innerText = now.toTimeString().slice(0, 8);
+
+    const mins = now.getHours() * 60 + now.getMinutes();
+    if (mins >= 1200 && mins < 1230) document.getElementById('breakTag').innerText = '[DESCANSO/MARGEN 20:00-20:30]';
+    else if (mins >= 1308) document.getElementById('breakTag').innerText = '[CIERRE NAVE 21:48]';
+    else document.getElementById('breakTag').innerText = '';
+
+    const bStart = document.getElementById('btnStart');
+    const btns = ['btnEP', 'btnRU', 'btnRK', 'btnRP'];
+    if (shiftStart) {
+      bStart.innerText = 'INICIADO ' + new Date(shiftStart).toTimeString().slice(0, 5);
+      bStart.classList.add('started');
+      btns.forEach(id => document.getElementById(id).disabled = false);
+    } else {
+      bStart.innerText = 'INICIAR TURNO';
+      bStart.classList.remove('started');
+      btns.forEach(id => document.getElementById(id).disabled = true);
+    }
+
+    const counts = { EP: 0, RU: 0, RK: 0, RP: 0 };
+    const times = { EP: 0, RU: 0, RK: 0, RP: 0 };
+    let totalNetSec = 0;
+
+    movs.forEach(m => {
+      counts[m.type]++;
+      times[m.type] += m.netSec;
+      totalNetSec += m.netSec;
+    });
+
+    const total = movs.length;
+    document.getElementById('totalPalets').innerText = total;
+    document.getElementById('rawCountLine').innerText = `EP: ${counts.EP} | RU: ${counts.RU} | RK: ${counts.RK} | RP: ${counts.RP}`;
+
+    ['EP','RU','RK','RP'].forEach(k => {
+      document.getElementById('cnt' + k).innerText = counts[k];
+      const lbl = k === 'EP' ? 'Entrada' : (k === 'RU' ? 'Cambio' : (k === 'RK' ? 'Dinamica' : 'Reposicion'));
+      const avgStr = counts[k] > 0 ? fmtSec(Math.round(times[k] / counts[k])) : '--:--';
+      document.getElementById('avg' + k).innerText = `Media: ${avgStr} · Di "${lbl}"`;
+    });
+
+    const prod8h = total / 8.0;
+    document.getElementById('prod8h').innerText = prod8h.toFixed(2).replace('.', ',') + ' p/h';
+
+    // Ritmo efectivo descontando pausa 20:00-20:30 y topando fin operativo a las 21:48
+    let pace = 0;
+    if (shiftStart) {
+      const stDate = new Date(shiftStart);
+      const endCap = new Date(now);
+      if (now.getHours() >= 22 || (now.getHours() === 21 && now.getMinutes() >= 48)) {
+        endCap.setHours(21, 48, 0, 0);
+      }
+      let activeMs = Math.max(60000, endCap - stDate);
+      const b1 = new Date(now); b1.setHours(20, 0, 0, 0);
+      const b2 = new Date(now); b2.setHours(20, 30, 0, 0);
+      const ov1 = Math.max(stDate.getTime(), b1.getTime()), ov2 = Math.min(endCap.getTime(), b2.getTime());
+      if (ov2 > ov1) activeMs -= (ov2 - ov1);
+      const effHours = Math.max(1 / 60, activeMs / 3600000);
+      // Proyeccion sobre las 7,30h efectivas reales de nave (14:00 a 21:48 menos 30m)
+      pace = (total / effHours) * (7.30 / 8.0);
+    }
+    document.getElementById('prodPace').innerText = pace.toFixed(2).replace('.', ',') + ' p/h';
+
+    const box = document.getElementById('mainBox');
+    const stLine = document.getElementById('statusLine');
+    box.className = 'main-box';
+    if (!shiftStart) {
+      stLine.innerText = 'Pulsa INICIAR TURNO para empezar';
+    } else if (total === 0) {
+      stLine.innerText = 'Esperando primer movimiento...';
+    } else if (pace >= 26.0) {
+      box.classList.add('ok');
+      stLine.innerText = `OBJETIVO OK (${Math.round(pace * 8)} palets proyectados)`;
+    } else if (pace >= 25.5) {
+      box.classList.add('warn');
+      stLine.innerText = `REDONDEO OK (${Math.round(pace * 8)} palets proyectados)`;
+    } else {
+      box.classList.add('bad');
+      const faltan = Math.max(0, 204 - total);
+      stLine.innerText = `RITMO BAJO · Faltan ${faltan} palets para 204`;
+    }
+
+    const last = movs[movs.length - 1];
+    document.getElementById('lastTime').innerText = last ? `${fmtSec(last.netSec)} (${last.type})` : '--:--';
+    document.getElementById('avgAllTime').innerText = total > 0 ? fmtSec(Math.round(totalNetSec / total)) : '--:--';
+
+    const log = document.getElementById('logBox');
+    log.innerHTML = total === 0
+      ? '<div style="text-align:center;color:var(--muted);">Sin movimientos hoy</div>'
+      : movs.slice().reverse().map(m =>
+          `<div class="log-row">
+            <span><strong>#${m.id} [${m.type}]</strong> · ${m.time} <small>(${m.src})</small></span>
+            <span style="color:#38bdf8;font-weight:bold;">${fmtSec(m.netSec)}</span>
+          </div>`
+        ).join('');
+  }
+  function renderMonth() {
+    const v = document.getElementById('viewMonth');
+    if (history.length === 0) {
+      v.innerHTML = '<div class="month-card" style="text-align:center;color:var(--muted);">Aun no has finalizado ninguna jornada. Pulsa "FINALIZAR JORNADA" al acabar tu turno para guardarlo aqui.</div>';
+      return;
+    }
+
+    const sorted = history.slice().sort((a, b) => a.date.localeCompare(b.date));
+    const currentMonth = new Date().toISOString().slice(0, 7);
+    const monthDays = sorted.filter(d => d.month === currentMonth);
+    const listToShow = monthDays.length > 0 ? monthDays : sorted;
+
+    let totDays = listToShow.length, totHoras = totDays * 8;
+    let totPalets = 0;
+    let sumC = { EP: 0, RU: 0, RK: 0, RP: 0 };
+    let sumT = { EP: 0, RU: 0, RK: 0, RP: 0 };
+
+    listToShow.forEach(d => {
+      totPalets += d.total;
+      ['EP','RU','RK','RP'].forEach(k => {
+        sumC[k] += (d.counts[k] || 0);
+        sumT[k] += (d.times ? (d.times[k] || 0) : 0);
+      });
+    });
+
+    const mediaExacta = totPalets / totHoras;
+    const cumple = mediaExacta >= 25.5;
+    const prodEntera = cumple ? Math.max(26, Math.floor(mediaExacta)) : Math.floor(mediaExacta);
+    const eurProd = cumple ? (totHoras * 2.30) : 0;
+    const eurTotal = cumple ? (eurProd + 10.80 + 389.24) : 0;
+
+    const avgStr = (k) => sumC[k] > 0 ? fmtSec(Math.round(sumT[k] / sumC[k])) : '--:--';
+
+    let html = `
+      <div class="month-card" style="border:2px solid ${cumple ? '#16a34a' : '#dc2626'};">
+        <div style="font-size:0.78rem;color:var(--muted);">COMPUTO MENSUAL (${listToShow[0].month}) · ${totDays} DIAS (${totHoras}h)</div>
+        <div style="font-size:2.4rem;font-weight:900;color:${cumple ? '#4ade80' : '#f87171'};">
+          ${mediaExacta.toFixed(2).replace('.', ',')} p/h <small style="font-size:1rem;">(Nomina: ${prodEntera})</small>
+        </div>
+        <div style="font-weight:bold;margin-bottom:8px;">
+          ${cumple ? 'OBJETIVO MENSUAL CUMPLIDO (>= 25,50 -> 26)' : 'POR DEBAJO DE 25,50 p/h (SIN INCENTIVO)'}
+        </div>
+        <div style="font-size:0.83rem;line-height:1.55;">
+          • Total Palets Movidos: <strong>${totPalets}</strong><br>
+          • <strong>EP:</strong> ${sumC.EP} (Med: ${avgStr('EP')}) | <strong>RU:</strong> ${sumC.RU} (Med: ${avgStr('RU')})<br>
+          • <strong>RK:</strong> ${sumC.RK} (Med: ${avgStr('RK')}) | <strong>RP:</strong> ${sumC.RP} (Med: ${avgStr('RP')})<br>
+          • Plus Prod (${totHoras}h x 2,30): <strong>${eurProd.toFixed(2).replace('.', ',')} EUR</strong><br>
+          • + PZ Extra (10,80) + PZ (389,24) = <strong style="color:#4ade80;">${eurTotal.toFixed(2).replace('.', ',')} EUR</strong>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px;">
+        <button class="btn-sec" style="background:#4f46e5;" onclick="exportMonthCSV()">Exportar Mes CSV</button>
+        <button class="btn-sec" style="background:#7f1d1d;" onclick="clearMonth()">Reiniciar Mes</button>
+      </div>
+    `;
+
+    html += listToShow.slice().reverse().map(d => `
+      <div class="month-card" style="border-left:5px solid ${d.ok ? '#16a34a' : '#dc2626'};padding:9px 12px;">
+        <div style="display:flex;justify-content:space-between;font-weight:bold;">
+          <span>${d.date}</span>
+          <span style="color:${d.ok ? '#4ade80' : '#f87171'};">${d.total} palets (${d.prod8h.toFixed(2).replace('.', ',')} p/h)</span>
+        </div>
+        <div style="font-size:0.76rem;color:var(--muted);margin-top:3px;">
+          EP:${d.counts.EP} | RU:${d.counts.RU} | RK:${d.counts.RK} | RP:${d.counts.RP}
+        </div>
+      </div>
+    `).join('');
+
+    v.innerHTML = html;
+  }
+
+  function clearMonth() {
+    if (confirm('Borrar todo el historial mensual guardado?')) {
+      history = [];
+      localStorage.removeItem('ill_history');
+      renderMonth();
+    }
+  }
+
+  function exportDayCSV() {
+    if (movs.length === 0) { alert('Sin datos hoy'); return; }
+    const f = new Date().toISOString().slice(0, 10);
+    let csv = 'Fecha;Num;Tipo;Hora;SegundosNetos;Origen\n';
+    movs.forEach(m => { csv += `${f};${m.id};${m.type};${m.time};${m.netSec};${m.src}\n`; });
+    downloadCSV(csv, `Palets_Dia_${f}.csv`);
+  }
+
+  function exportMonthCSV() {
+    if (history.length === 0) { alert('Sin historial mensual'); return; }
+    let csv = 'Mes;Fecha;TotalPalets;Prod8h;EP;RU;RK;RP;Cumple\n';
+    history.forEach(d => { csv += `${d.month};${d.date};${d.total};${d.prod8h};${d.counts.EP};${d.counts.RU};${d.counts.RK};${d.counts.RP};${d.ok ? 'SI' : 'NO'}\n`; });
+    downloadCSV(csv, `Palets_Mes_${new Date().toISOString().slice(0, 7)}.csv`);
+  }
+
+  function downloadCSV(txt, name) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([txt], { type: 'text/csv;charset=utf-8;' }));
+    a.download = name; a.click();
+  }
+
+  async function toggleVoice() {
+    const badge = document.getElementById('voiceBadge');
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) { alert('Voz no disponible en este navegador.'); return; }
+    if (isListening) {
+      isListening = false; if (recognition) recognition.stop();
+      badge.innerText = 'Voz: Apagada'; badge.className = 'badge'; return;
+    }
+    try { await navigator.mediaDevices.getUserMedia({ audio: true }); }
+    catch (e) { badge.innerText = 'Micro Denegado'; badge.className = 'badge error'; return; }
+
+    keepAwake();
+    recognition = new SR();
+    recognition.lang = 'es-ES'; recognition.continuous = false; recognition.interimResults = true;
+    recognition.onstart = () => { isListening = true; badge.innerText = 'Escuchando...'; badge.className = 'badge listening'; };
+    recognition.onresult = (ev) => {
+      let t = '';
+      for (let i = ev.resultIndex; i < ev.results.length; i++) { t += ev.results[i][0].transcript; }
+      t = t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+      badge.innerText = 'Oido: ' + t.slice(-16);
+      let matched = null;
+      if (t.includes('reposicion') || t.includes('paleta') || t.includes('picking') || t.includes('rp')) matched = 'RP';
+      else if (t.includes('dinamica') || t.includes('merma') || t.includes('carril') || t.includes('rk')) matched = 'RK';
+      else if (t.includes('reubicacion') || t.includes('cambio') || t.includes('f10') || t.includes('ru')) matched = 'RU';
+      else if (t.includes('entrada') || t.includes('muelle') || t.includes('listo') || t.includes('ep')) matched = 'EP';
+      if (matched) {
+        addMov(matched, 'Voz');
+        try { recognition.abort(); } catch (e) {}
+      }
+    };
+    recognition.onend = () => { if (isListening) setTimeout(() => { try { recognition.start(); } catch (e) {} }, 600); };
+    recognition.start();
+  }
+
+  setInterval(updateUI, 1000);
+  updateUI();
+</script>
+</body>
+</html>
