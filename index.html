@@ -106,3 +106,110 @@
   </div>
 
   <div id="viewMonth" class="hidden"></div>
+<script>
+  const ANTI_BOUNCE_MS = 2000;
+  let shiftStart = localStorage.getItem('ill_start') || null;
+  let movs = JSON.parse(localStorage.getItem('ill_movs') || '[]');
+  let history = JSON.parse(localStorage.getItem('ill_history') || '[]');
+  let recognition = null, isListening = false, wakeLock = null, lastTap = 0;
+
+  function beep(f = 880, d = 0.16) {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.frequency.value = f;
+      g.gain.setValueAtTime(0.35, ctx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + d);
+      o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime + d);
+    } catch (e) {}
+  }
+
+  async function keepAwake() {
+    try { if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {}
+  }
+
+  function switchTab(t) {
+    document.getElementById('viewDay').classList.toggle('hidden', t !== 'day');
+    document.getElementById('viewMonth').classList.toggle('hidden', t !== 'month');
+    document.getElementById('tabDayBtn').classList.toggle('active', t === 'day');
+    document.getElementById('tabMonthBtn').classList.toggle('active', t === 'month');
+    if (t === 'month') renderMonth();
+  }
+
+  function startShift() {
+    if (shiftStart) return;
+    shiftStart = new Date().toISOString();
+    localStorage.setItem('ill_start', shiftStart);
+    keepAwake();
+    beep(1100, 0.25);
+    updateUI();
+  }
+
+  function addMov(type, src = 'Toque') {
+    const nowMs = Date.now();
+    if (nowMs - lastTap < ANTI_BOUNCE_MS) return;
+    lastTap = nowMs;
+    if (!shiftStart) startShift();
+
+    const now = new Date(nowMs);
+    const prev = movs.length > 0 ? new Date(movs[movs.length - 1].ts) : new Date(shiftStart);
+    let rawSec = Math.round((now - prev) / 1000);
+
+    // Descuento automatico de pausa + margen real (20:00 a 20:30)
+    let breakSec = 0;
+    const b1 = new Date(now); b1.setHours(20, 0, 0, 0);
+    const b2 = new Date(now); b2.setHours(20, 30, 0, 0);
+    const ov1 = Math.max(prev.getTime(), b1.getTime()), ov2 = Math.min(now.getTime(), b2.getTime());
+    if (ov2 > ov1) breakSec = Math.round((ov2 - ov1) / 1000);
+
+    const netSec = Math.max(0, rawSec - breakSec);
+
+    movs.push({
+      id: movs.length + 1,
+      type: type,
+      ts: now.toISOString(),
+      time: now.toTimeString().slice(0, 8),
+      netSec: netSec,
+      src: src
+    });
+
+    localStorage.setItem('ill_movs', JSON.stringify(movs));
+    beep(950, 0.18);
+    if (navigator.vibrate) navigator.vibrate([100, 40, 100]);
+    updateUI();
+  }
+
+  function endShift() {
+    if (movs.length === 0) { alert('No hay movimientos registrados hoy.'); return; }
+    if (!confirm('Finalizar jornada y guardar este turno en el computo mensual?')) return;
+
+    const total = movs.length;
+    const prod8h = total / 8.0;
+    const counts = { EP: 0, RU: 0, RK: 0, RP: 0 };
+    const times = { EP: 0, RU: 0, RK: 0, RP: 0 };
+    movs.forEach(m => { counts[m.type]++; times[m.type] += m.netSec; });
+
+    const dObj = new Date(shiftStart || Date.now());
+    const dateStr = dObj.toISOString().slice(0, 10);
+    const monthKey = dateStr.slice(0, 7);
+
+    history.push({
+      date: dateStr,
+      month: monthKey,
+      total: total,
+      prod8h: Number(prod8h.toFixed(2)),
+      ok: prod8h >= 25.5,
+      counts: counts,
+      times: times,
+      movs: movs
+    });
+
+    localStorage.setItem('ill_history', JSON.stringify(history));
+    movs = [];
+    shiftStart = null;
+    localStorage.removeItem('ill_movs');
+    localStorage.removeItem('ill_start');
+    beep(600, 0.3);
+    updateUI();
+    switchTab('month');
+  }
