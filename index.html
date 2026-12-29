@@ -3,43 +3,44 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Productividad Carretillero</title>
+<title>Productividad Carretillero v4.0</title>
 <style>
   :root { --bg:#0f172a; --card:#1e293b; --text:#f8fafc; --muted:#94a3b8; --green:#16a34a; --yellow:#eab308; --red:#dc2626; --blue:#2563eb; }
   * { box-sizing:border-box; font-family:system-ui,-apple-system,sans-serif; user-select:none; -webkit-user-select:none; }
   body { margin:0; padding:10px; background:var(--bg); color:var(--text); display:flex; flex-direction:column; gap:8px; min-height:100vh; }
   .top-bar { display:flex; justify-content:space-between; align-items:center; background:var(--card); padding:8px 12px; border-radius:10px; }
   .date-str { font-size:0.78rem; color:#38bdf8; font-weight:700; }
-  .badge { padding:4px 9px; border-radius:16px; font-size:0.74rem; font-weight:bold; background:#334155; max-width:54%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .badge { padding:4px 9px; border-radius:16px; font-size:0.73rem; font-weight:bold; background:#334155; max-width:56%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .badge.listening { background:var(--green); } .badge.error { background:var(--red); }
   .tabs { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
   .tab-btn { background:#1e293b; color:var(--muted); border:1px solid #334155; padding:9px; border-radius:10px; font-weight:700; font-size:0.84rem; }
   .tab-btn.active { background:var(--blue); color:#fff; border-color:var(--blue); }
   .shift-btns { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
-  .btn-start { background:#16a34a; color:#fff; border:none; border-radius:10px; padding:12px; font-weight:800; font-size:0.86rem; }
+  .btn-start { background:#16a34a; color:#fff; border:none; border-radius:10px; padding:11px; font-weight:800; font-size:0.85rem; }
   .btn-start.started { background:#1e293b; border:1px solid #16a34a; color:#4ade80; }
-  .btn-end { background:#b91c1c; color:#fff; border:none; border-radius:10px; padding:12px; font-weight:800; font-size:0.86rem; }
+  .btn-end { background:#b91c1c; color:#fff; border:none; border-radius:10px; padding:11px; font-weight:800; font-size:0.85rem; }
   .main-box { background:var(--card); border-radius:14px; padding:10px; text-align:center; border:3px solid #334155; }
   .main-box.ok { border-color:var(--green); } .main-box.warn { border-color:var(--yellow); } .main-box.bad { border-color:var(--red); }
-  .big-num { font-size:3.5rem; font-weight:900; line-height:1; }
+  .big-num { font-size:3.4rem; font-weight:900; line-height:1; }
   .sub-num { font-size:0.8rem; color:var(--muted); margin-top:3px; }
   .status-line { font-size:0.85rem; font-weight:700; margin-top:4px; }
   .mov-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
   .mov-btn {
-    border:none; border-radius:14px; padding:14px 8px; color:#fff; font-weight:800;
+    border:none; border-radius:14px; padding:13px 8px; color:#fff; font-weight:800;
     display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px;
-    box-shadow:0 4px 10px rgba(0,0,0,0.3);
+    box-shadow:0 4px 10px rgba(0,0,0,0.3); transition:transform 0.12s, outline 0.12s;
   }
-  .mov-btn:active { transform:scale(0.97); } .mov-btn:disabled { opacity:0.45; }
-  .mov-btn span { font-size:1.05rem; } .mov-btn small { font-size:0.72rem; font-weight:600; opacity:0.9; }
+  .mov-btn:active, .mov-btn.voice-hit { transform:scale(0.95); outline:4px solid #fff; filter:brightness(1.25); }
+  .mov-btn:disabled { opacity:0.45; }
+  .mov-btn span { font-size:1.05rem; } .mov-btn small { font-size:0.71rem; font-weight:600; opacity:0.9; }
   .ep { background:#2563eb; } .ru { background:#0284c7; } .rk { background:#d97706; } .rp { background:#7c3aed; }
   .stats-grid { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
   .stat { background:var(--card); padding:8px; border-radius:10px; }
-  .stat label { font-size:0.66rem; color:var(--muted); text-transform:uppercase; display:block; }
-  .stat strong { font-size:0.96rem; }
+  .stat label { font-size:0.65rem; color:var(--muted); text-transform:uppercase; display:block; }
+  .stat strong { font-size:0.95rem; }
   .controls { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
-  .btn-sec { background:#334155; color:#fff; border:none; border-radius:9px; padding:10px; font-size:0.82rem; font-weight:600; }
-  .log-box { background:var(--card); border-radius:10px; padding:8px; max-height:135px; overflow-y:auto; font-size:0.78rem; }
+  .btn-sec { background:#334155; color:#fff; border:none; border-radius:9px; padding:10px; font-size:0.8rem; font-weight:600; }
+  .log-box { background:var(--card); border-radius:10px; padding:8px; max-height:130px; overflow-y:auto; font-size:0.77rem; }
   .log-row { display:flex; justify-content:space-between; padding:4px 0; border-bottom:1px solid #334155; }
   .hidden { display:none !important; }
   .month-card { background:var(--card); border-radius:12px; padding:12px; margin-bottom:8px; }
@@ -56,7 +57,7 @@
 
   <div class="tabs">
     <button id="tabDayBtn" class="tab-btn active" onclick="switchTab('day')">TURNO HOY</button>
-    <button id="tabMonthBtn" class="tab-btn" onclick="switchTab('month')">COMPUTO MENSUAL</button>
+    <button id="tabMonthBtn" class="tab-btn" onclick="switchTab('month')">BASE DATOS / MES</button>
   </div>
 
   <div id="viewDay" style="display:flex;flex-direction:column;gap:8px;">
@@ -66,7 +67,7 @@
     </div>
 
     <div id="mainBox" class="main-box">
-      <div class="sub-num">PALETS TOTALES (OBJ: 204 min / 208 opt)</div>
+      <div class="sub-num">PALETS MOVIDOS (OBJ: 204 min / 208 opt)</div>
       <div class="big-num" id="totalPalets">0</div>
       <div class="sub-num" id="rawCountLine">EP: 0 | RU: 0 | RK: 0 | RP: 0</div>
       <div class="status-line" id="statusLine">Pulsa INICIAR TURNO para empezar</div>
@@ -74,16 +75,16 @@
 
     <div class="mov-grid">
       <button class="mov-btn ep" id="btnEP" onclick="addMov('EP','Toque')" disabled>
-        <span>EP - Entrada (<b id="cntEP">0</b>)</span><small id="avgEP">Media: --:--</small>
+        <span>EP - Entrada (<b id="cntEP">0</b>)</span><small id="avgEP">Di "Entrada" o "Uno"</small>
       </button>
       <button class="mov-btn ru" id="btnRU" onclick="addMov('RU','Toque')" disabled>
-        <span>RU - Reubic (<b id="cntRU">0</b>)</span><small id="avgRU">Media: --:--</small>
+        <span>RU - Reubic (<b id="cntRU">0</b>)</span><small id="avgRU">Di "Cambio" o "Dos"</small>
       </button>
       <button class="mov-btn rk" id="btnRK" onclick="addMov('RK','Toque')" disabled>
-        <span>RK - Dinamica (<b id="cntRK">0</b>)</span><small id="avgRK">Media: --:--</small>
+        <span>RK - Dinamica (<b id="cntRK">0</b>)</span><small id="avgRK">Di "Dinamica" o "Tres"</small>
       </button>
       <button class="mov-btn rp" id="btnRP" onclick="addMov('RP','Toque')" disabled>
-        <span>RP - Reposic (<b id="cntRP">0</b>)</span><small id="avgRP">Media: --:--</small>
+        <span>RP - Reposic (<b id="cntRP">0</b>)</span><small id="avgRP">Di "Reposicion" o "Cuatro"</small>
       </button>
     </div>
 
@@ -97,16 +98,17 @@
     <div class="controls">
       <button class="btn-sec" style="background:#0d9488;" id="btnVoice" onclick="toggleVoice()">Activar Voz</button>
       <button class="btn-sec" onclick="undoLast()">Deshacer Ultimo</button>
-      <button class="btn-sec" style="background:#4f46e5;" onclick="exportDayCSV()">Exportar Dia CSV</button>
-      <button class="btn-sec" style="background:#7f1d1d;" onclick="clearCurrentDay()">Borrar Turno</button>
+      <button class="btn-sec" style="background:#4f46e5;" onclick="backupDB()">Guardar Copia (BD)</button>
+      <button class="btn-sec" style="background:#7f1d1d;" onclick="clearCurrentDay()">Reiniciar Turno</button>
     </div>
 
     <div class="log-box" id="logBox"><div style="text-align:center;color:var(--muted);">Sin movimientos hoy</div></div>
   </div>
 
   <div id="viewMonth" class="hidden"></div>
+  <input type="file" id="restoreFile" accept=".json" class="hidden" onchange="restoreDB(this)">
 <script>
-  const ANTI_BOUNCE_MS = 2000;
+  const ANTI_BOUNCE_MS = 1800;
   let shiftStart = localStorage.getItem('ill_start') || null;
   let movs = JSON.parse(localStorage.getItem('ill_movs') || '[]');
   let history = JSON.parse(localStorage.getItem('ill_history') || '[]');
@@ -144,11 +146,20 @@
     updateUI();
   }
 
+  function flashButton(type) {
+    const btn = document.getElementById('btn' + type);
+    if (!btn) return;
+    btn.classList.add('voice-hit');
+    setTimeout(() => btn.classList.remove('voice-hit'), 450);
+  }
+
   function addMov(type, src) {
     const nowMs = Date.now();
     if (nowMs - lastTap < ANTI_BOUNCE_MS) return;
     lastTap = nowMs;
     if (!shiftStart) startShift();
+
+    flashButton(type);
 
     const now = new Date(nowMs);
     const prev = movs.length > 0 ? new Date(movs[movs.length - 1].ts) : new Date(shiftStart);
@@ -179,7 +190,7 @@
 
   function endShift() {
     if (movs.length === 0) { alert('No hay movimientos registrados hoy.'); return; }
-    if (!confirm('Finalizar jornada y guardar este turno en el computo mensual?')) return;
+    if (!confirm('Finalizar jornada de carretillero y guardar en base de datos?')) return;
 
     const total = movs.length;
     const prod8h = total / 8.0;
@@ -189,11 +200,12 @@
 
     const dObj = new Date(shiftStart || Date.now());
     const dateStr = dObj.toISOString().slice(0, 10);
-    const monthKey = dateStr.slice(0, 7);
 
     history.push({
       date: dateStr,
-      month: monthKey,
+      month: dateStr.slice(0, 7),
+      kind: 'MAQUINA',
+      hours: 8,
       total: total,
       prod8h: Number(prod8h.toFixed(2)),
       ok: prod8h >= 25.5,
@@ -210,6 +222,86 @@
     updateUI();
     switchTab('month');
   }
+
+  function addSpecialDay(kind) {
+    const defDate = new Date().toISOString().slice(0, 10);
+    const dateStr = prompt('Fecha del registro (AAAA-MM-DD):', defDate);
+    if (!dateStr || dateStr.length !== 10) return;
+
+    if (kind === 'FRUTA') {
+      const hStr = prompt('Horas trabajadas en Fruta / Tareas varias:', '8');
+      const hrs = parseFloat((hStr || '8').replace(',', '.')) || 8;
+      history.push({
+        date: dateStr,
+        month: dateStr.slice(0, 7),
+        kind: 'FRUTA',
+        hours: hrs,
+        total: 0,
+        prod8h: 0,
+        ok: true,
+        counts: { EP: 0, RU: 0, RK: 0, RP: 0 },
+        times: { EP: 0, RU: 0, RK: 0, RP: 0 }
+      });
+    } else if (kind === 'BAJA') {
+      history.push({
+        date: dateStr,
+        month: dateStr.slice(0, 7),
+        kind: 'BAJA',
+        hours: 0,
+        total: 0,
+        prod8h: 0,
+        ok: true,
+        counts: { EP: 0, RU: 0, RK: 0, RP: 0 },
+        times: { EP: 0, RU: 0, RK: 0, RP: 0 }
+      });
+    }
+    localStorage.setItem('ill_history', JSON.stringify(history));
+    renderMonth();
+  }
+
+  function backupDB() {
+    const payload = {
+      version: '4.0',
+      exportedAt: new Date().toISOString(),
+      shiftStart: shiftStart,
+      movs: movs,
+      history: history
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'BD_Palets_' + new Date().toISOString().slice(0, 10) + '.json';
+    a.click();
+  }
+
+  function restoreDB(input) {
+    const file = input.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const data = JSON.parse(e.target.result);
+        if (data.history) {
+          history = data.history;
+          localStorage.setItem('ill_history', JSON.stringify(history));
+        }
+        if (data.movs) {
+          movs = data.movs;
+          localStorage.setItem('ill_movs', JSON.stringify(movs));
+        }
+        if (data.shiftStart) {
+          shiftStart = data.shiftStart;
+          localStorage.setItem('ill_start', shiftStart);
+        }
+        alert('Base de datos restaurada correctamente.');
+        updateUI();
+        renderMonth();
+      } catch (err) {
+        alert('Archivo de copia no valido.');
+      }
+    };
+    reader.readAsText(file);
+  }
   function undoLast() {
     if (movs.length === 0) return;
     if (confirm('Borrar el ultimo movimiento?')) {
@@ -220,7 +312,7 @@
   }
 
   function clearCurrentDay() {
-    if (confirm('Borrar todos los datos del turno actual?')) {
+    if (confirm('Reiniciar el turno actual sin guardarlo?')) {
       movs = [];
       shiftStart = null;
       localStorage.removeItem('ill_movs');
@@ -274,8 +366,9 @@
 
     ['EP','RU','RK','RP'].forEach(k => {
       document.getElementById('cnt' + k).innerText = counts[k];
+      const word = k === 'EP' ? 'Entrada' : (k === 'RU' ? 'Cambio' : (k === 'RK' ? 'Dinamica' : 'Reposicion'));
       const avgStr = counts[k] > 0 ? fmtSec(Math.round(times[k] / counts[k])) : '--:--';
-      document.getElementById('avg' + k).innerText = 'Media: ' + avgStr;
+      document.getElementById('avg' + k).innerText = avgStr + ' | "' + word + '"';
     });
 
     const prod8h = total / 8.0;
@@ -329,109 +422,141 @@
   }
   function renderMonth() {
     const v = document.getElementById('viewMonth');
-    if (history.length === 0) {
-      v.innerHTML = '<div class="month-card" style="text-align:center;color:var(--muted);">Aun no has finalizado ninguna jornada.</div>';
-      return;
-    }
     const sorted = history.slice().sort((a, b) => a.date.localeCompare(b.date));
     const currentMonth = new Date().toISOString().slice(0, 7);
     const monthDays = sorted.filter(d => d.month === currentMonth);
     const list = monthDays.length > 0 ? monthDays : sorted;
 
-    let totDays = list.length, totHoras = totDays * 8, totPalets = 0;
+    let horasMaquina = 0, horasFruta = 0, diasBaja = 0, totPalets = 0;
     let sumC = { EP: 0, RU: 0, RK: 0, RP: 0 }, sumT = { EP: 0, RU: 0, RK: 0, RP: 0 };
+
     list.forEach(d => {
-      totPalets += d.total;
-      ['EP','RU','RK','RP'].forEach(k => { sumC[k] += (d.counts[k] || 0); sumT[k] += (d.times ? (d.times[k] || 0) : 0); });
+      if (d.kind === 'BAJA') { diasBaja++; }
+      else if (d.kind === 'FRUTA') { horasFruta += (d.hours || 8); }
+      else {
+        horasMaquina += (d.hours || 8);
+        totPalets += d.total;
+        ['EP','RU','RK','RP'].forEach(k => {
+          sumC[k] += (d.counts[k] || 0);
+          sumT[k] += (d.times ? (d.times[k] || 0) : 0);
+        });
+      }
     });
 
-    const media = totPalets / totHoras;
-    const cumple = media >= 25.5;
+    const horasTotalesIncentivo = horasMaquina + horasFruta;
+    const media = horasMaquina > 0 ? (totPalets / horasMaquina) : 0;
+    const cumple = horasMaquina > 0 && media >= 25.5;
     const prodEnt = cumple ? Math.max(26, Math.floor(media)) : Math.floor(media);
-    const eurProd = cumple ? (totHoras * 2.30) : 0;
+    const eurProd = cumple ? (horasTotalesIncentivo * 2.30) : 0;
     const eurTot = cumple ? (eurProd + 10.80 + 389.24) : 0;
     const avg = (k) => sumC[k] > 0 ? fmtSec(Math.round(sumT[k] / sumC[k])) : '--:--';
 
     let html = '<div class="month-card" style="border:2px solid ' + (cumple ? '#16a34a' : '#dc2626') + ';">' +
-      '<div style="font-size:0.78rem;color:var(--muted);">MES ' + list[0].month + ' - ' + totDays + ' DIAS (' + totHoras + 'h)</div>' +
-      '<div style="font-size:2.3rem;font-weight:900;color:' + (cumple ? '#4ade80' : '#f87171') + ';">' + media.toFixed(2).replace('.', ',') + ' p/h <small style="font-size:1rem;">(Nomina: ' + prodEnt + ')</small></div>' +
-      '<div style="font-weight:bold;margin-bottom:6px;">' + (cumple ? 'OBJETIVO MENSUAL CUMPLIDO (>= 25,50 -> 26)' : 'POR DEBAJO DE 25,50 p/h') + '</div>' +
-      '<div style="font-size:0.83rem;line-height:1.55;">' +
-      'Total Palets: <strong>' + totPalets + '</strong><br>' +
+      '<div style="font-size:0.76rem;color:var(--muted);">MES ' + (list[0] ? list[0].month : currentMonth) + ' | Maquina: ' + horasMaquina + 'h | Fruta/Otros: ' + horasFruta + 'h | Bajas: ' + diasBaja + 'd</div>' +
+      '<div style="font-size:2.2rem;font-weight:900;color:' + (cumple ? '#4ade80' : '#f87171') + ';">' + media.toFixed(2).replace('.', ',') + ' p/h <small style="font-size:0.95rem;">(Nomina: ' + prodEnt + ')</small></div>' +
+      '<div style="font-weight:bold;margin-bottom:6px;">' + (cumple ? 'OBJETIVO CUMPLIDO (>= 25,50 -> 26)' : 'POR DEBAJO DE 25,50 p/h') + '</div>' +
+      '<div style="font-size:0.82rem;line-height:1.5;">' +
+      'Total Palets Maquina: <strong>' + totPalets + '</strong><br>' +
       'EP: ' + sumC.EP + ' (' + avg('EP') + ') | RU: ' + sumC.RU + ' (' + avg('RU') + ')<br>' +
       'RK: ' + sumC.RK + ' (' + avg('RK') + ') | RP: ' + sumC.RP + ' (' + avg('RP') + ')<br>' +
-      'Plus Prod (' + totHoras + 'h x 2,30): <strong>' + eurProd.toFixed(2).replace('.', ',') + ' EUR</strong><br>' +
+      'Plus Prod (' + horasTotalesIncentivo + 'h x 2,30): <strong>' + eurProd.toFixed(2).replace('.', ',') + ' EUR</strong><br>' +
       '+ PZ Extra (10,80) + PZ (389,24) = <strong style="color:#4ade80;">' + eurTot.toFixed(2).replace('.', ',') + ' EUR</strong></div></div>' +
       '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px;">' +
-      '<button class="btn-sec" style="background:#4f46e5;" onclick="exportMonthCSV()">Exportar Mes CSV</button>' +
-      '<button class="btn-sec" style="background:#7f1d1d;" onclick="clearMonth()">Reiniciar Mes</button></div>';
+      '<button class="btn-sec" style="background:#d97706;" onclick="addSpecialDay(\'FRUTA\')">+ Dia Fruta / Otros</button>' +
+      '<button class="btn-sec" style="background:#475569;" onclick="addSpecialDay(\'BAJA\')">+ Notificar Baja</button>' +
+      '<button class="btn-sec" style="background:#4f46e5;" onclick="backupDB()">Guardar Copia (BD)</button>' +
+      '<button class="btn-sec" style="background:#0d9488;" onclick="document.getElementById(\'restoreFile\').click()">Cargar Copia (BD)</button>' +
+      '<button class="btn-sec" style="background:#7f1d1d;grid-column:span 2;" onclick="clearMonth()">Reiniciar Mes (Guarda copia antes)</button></div>';
 
-    html += list.slice().reverse().map(d =>
-      '<div class="month-card" style="border-left:5px solid ' + (d.ok ? '#16a34a' : '#dc2626') + ';padding:9px 12px;">' +
-      '<div style="display:flex;justify-content:space-between;font-weight:bold;"><span>' + d.date + '</span>' +
-      '<span style="color:' + (d.ok ? '#4ade80' : '#f87171') + ';">' + d.total + ' palets (' + d.prod8h.toFixed(2).replace('.', ',') + ' p/h)</span></div>' +
-      '<div style="font-size:0.76rem;color:var(--muted);margin-top:3px;">EP:' + d.counts.EP + ' | RU:' + d.counts.RU + ' | RK:' + d.counts.RK + ' | RP:' + d.counts.RP + '</div></div>'
-    ).join('');
+    if (list.length === 0) {
+      html += '<div class="month-card" style="text-align:center;color:var(--muted);">No hay jornadas registradas este mes.</div>';
+    } else {
+      html += list.slice().reverse().map(d => {
+        if (d.kind === 'FRUTA') {
+          return '<div class="month-card" style="border-left:5px solid #d97706;padding:8px 12px;"><strong>' + d.date + '</strong> - Fruta / Tareas Varias (' + d.hours + 'h incentivadas sin penalizar media)</div>';
+        }
+        if (d.kind === 'BAJA') {
+          return '<div class="month-card" style="border-left:5px solid #64748b;padding:8px 12px;"><strong>' + d.date + '</strong> - Baja / Ausencia (No computa en horas)</div>';
+        }
+        return '<div class="month-card" style="border-left:5px solid ' + (d.ok ? '#16a34a' : '#dc2626') + ';padding:8px 12px;">' +
+          '<div style="display:flex;justify-content:space-between;font-weight:bold;"><span>' + d.date + ' (Maquina)</span>' +
+          '<span style="color:' + (d.ok ? '#4ade80' : '#f87171') + ';">' + d.total + ' palets (' + d.prod8h.toFixed(2).replace('.', ',') + ' p/h)</span></div>' +
+          '<div style="font-size:0.75rem;color:var(--muted);margin-top:2px;">EP:' + d.counts.EP + ' | RU:' + d.counts.RU + ' | RK:' + d.counts.RK + ' | RP:' + d.counts.RP + '</div></div>';
+      }).join('');
+    }
     v.innerHTML = html;
   }
 
   function clearMonth() {
-    if (confirm('Borrar todo el historial mensual?')) { history = []; localStorage.removeItem('ill_history'); renderMonth(); }
+    if (confirm('Has guardado ya tu copia de seguridad? Pulsa Aceptar para vaciar el historial mensual.')) {
+      history = []; localStorage.removeItem('ill_history'); renderMonth();
+    }
   }
 
-  function exportDayCSV() {
-    if (movs.length === 0) { alert('Sin datos hoy'); return; }
-    const f = new Date().toISOString().slice(0, 10);
-    let csv = 'Fecha;Num;Tipo;Hora;SegundosNetos;Origen\n';
-    movs.forEach(m => { csv += f + ';' + m.id + ';' + m.type + ';' + m.time + ';' + m.netSec + ';' + m.src + '\n'; });
-    downloadCSV(csv, 'Palets_Dia_' + f + '.csv');
-  }
-
-  function exportMonthCSV() {
-    if (history.length === 0) { alert('Sin historial mensual'); return; }
-    let csv = 'Mes;Fecha;TotalPalets;Prod8h;EP;RU;RK;RP;Cumple\n';
-    history.forEach(d => { csv += d.month + ';' + d.date + ';' + d.total + ';' + d.prod8h + ';' + d.counts.EP + ';' + d.counts.RU + ';' + d.counts.RK + ';' + d.counts.RP + ';' + (d.ok ? 'SI' : 'NO') + '\n'; });
-    downloadCSV(csv, 'Palets_Mes_' + new Date().toISOString().slice(0, 7) + '.csv');
-  }
-
-  function downloadCSV(txt, name) {
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([txt], { type: 'text/csv;charset=utf-8;' }));
-    a.download = name; a.click();
-  }
-
+  let processedIdx = -1;
   async function toggleVoice() {
     const badge = document.getElementById('voiceBadge');
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SR) { alert('Voz no disponible.'); return; }
+    if (!SR) { alert('Reconocimiento de voz no soportado en este navegador.'); return; }
     if (isListening) {
-      isListening = false; if (recognition) recognition.stop();
+      isListening = false;
+      try { if (recognition) recognition.stop(); } catch (e) {}
       badge.innerText = 'Voz: Apagada'; badge.className = 'badge'; return;
     }
     try { await navigator.mediaDevices.getUserMedia({ audio: true }); }
     catch (e) { badge.innerText = 'Micro Denegado'; badge.className = 'badge error'; return; }
 
     keepAwake();
+    isListening = true;
+    startSpeechLoop(SR, badge);
+  }
+
+  function startSpeechLoop(SR, badge) {
+    if (!isListening) return;
+    processedIdx = -1;
     recognition = new SR();
-    recognition.lang = 'es-ES'; recognition.continuous = false; recognition.interimResults = true;
-    recognition.onstart = () => { isListening = true; badge.innerText = 'Escuchando...'; badge.className = 'badge listening'; };
+    recognition.lang = 'es-ES';
+    recognition.continuous = true;
+    recognition.interimResults = true;
+
+    recognition.onstart = () => {
+      badge.innerText = 'Escuchando...';
+      badge.className = 'badge listening';
+    };
+
     recognition.onresult = (ev) => {
-      let t = '';
-      for (let i = ev.resultIndex; i < ev.results.length; i++) { t += ev.results[i][0].transcript; }
-      t = t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-      badge.innerText = 'Oido: ' + t.slice(-16);
-      let matched = null;
-      if (t.includes('reposicion') || t.includes('paleta') || t.includes('picking') || t.includes('rp')) matched = 'RP';
-      else if (t.includes('dinamica') || t.includes('merma') || t.includes('carril') || t.includes('rk')) matched = 'RK';
-      else if (t.includes('reubicacion') || t.includes('cambio') || t.includes('f10') || t.includes('ru')) matched = 'RU';
-      else if (t.includes('entrada') || t.includes('muelle') || t.includes('listo') || t.includes('ep')) matched = 'EP';
-      if (matched) {
-        addMov(matched, 'Voz');
-        try { recognition.abort(); } catch (e) {}
+      for (let i = ev.resultIndex; i < ev.results.length; i++) {
+        if (i <= processedIdx) continue;
+        let t = ev.results[i][0].transcript.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+        badge.innerText = 'Oido: ' + t.slice(-16);
+
+        let matched = null;
+        if (t.includes('reposicion') || t.includes('paleta') || t.includes('picking') || t.includes('cuatro') || t.includes('4')) matched = 'RP';
+        else if (t.includes('dinamica') || t.includes('merma') || t.includes('carril') || t.includes('tres') || t.includes('3')) matched = 'RK';
+        else if (t.includes('reubicacion') || t.includes('cambio') || t.includes('f10') || t.includes('dos') || t.includes('2')) matched = 'RU';
+        else if (t.includes('entrada') || t.includes('muelle') || t.includes('listo') || t.includes('uno') || t.includes('1')) matched = 'EP';
+
+        if (matched) {
+          processedIdx = i;
+          addMov(matched, 'Voz');
+          break;
+        }
       }
     };
-    recognition.onend = () => { if (isListening) setTimeout(() => { try { recognition.start(); } catch (e) {} }, 600); };
-    recognition.start();
+
+    recognition.onerror = (e) => {
+      if (e.error === 'not-allowed') {
+        isListening = false;
+        badge.innerText = 'Micro Bloqueado';
+        badge.className = 'badge error';
+      }
+    };
+
+    recognition.onend = () => {
+      if (isListening) setTimeout(() => startSpeechLoop(SR, badge), 400);
+    };
+
+    try { recognition.start(); } catch (e) {}
   }
 
   setInterval(updateUI, 1000);
