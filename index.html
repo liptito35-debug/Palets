@@ -678,16 +678,16 @@
       };
 
       recognition.onerror = (e) => {
-        if (e.error === 'not-allowed') {
+        badge.innerText = 'Aviso voz: ' + e.error;
+        if (e.error === 'service-not-allowed') {
           isListening = false;
-          badge.innerText = 'Permiso Denegado';
           badge.className = 'badge error';
         }
       };
 
       recognition.onend = () => {
         if (isListening) {
-          setTimeout(() => startSpeechLoop(SR, badge), 350);
+          setTimeout(() => startSpeechLoop(SR, badge), 850);
         }
       };
 
@@ -701,4 +701,5 @@
 </script>
 </body>
 </html>
+
 
