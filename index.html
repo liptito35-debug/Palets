@@ -12,7 +12,7 @@
   .date-str { font-size:0.78rem; color:#38bdf8; font-weight:700; }
   .badge { padding:4px 9px; border-radius:16px; font-size:0.73rem; font-weight:bold; background:#334155; max-width:55%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .badge.listening { background:var(--green); } .badge.error { background:var(--red); }
-  .tabs { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+  .tabs { display:grid; grid-template-columns:1fr 1fr 1fr; gap:5px; }
   .tab-btn { background:#1e293b; color:var(--muted); border:1px solid #334155; padding:9px; border-radius:10px; font-weight:700; font-size:0.82rem; }
   .tab-btn.active { background:var(--blue); color:#fff; border-color:var(--blue); }
   .shift-btns { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
@@ -61,7 +61,8 @@
 
   <div class="tabs">
     <button id="tabDayBtn" class="tab-btn active" onclick="switchTab('day')">TURNO HOY</button>
-    <button id="tabMonthBtn" class="tab-btn" onclick="switchTab('month')">HOJA INCENTIVOS / MES</button>
+    <button id="tabSearchBtn" class="tab-btn" onclick="switchTab('search')">BUSCAR DIA</button>
+    <button id="tabMonthBtn" class="tab-btn" onclick="switchTab('month')">HOJA MES</button>
   </div>
 
   <div id="viewDay" style="display:flex;flex-direction:column;gap:8px;">
@@ -115,6 +116,7 @@
     <div class="log-box" id="logBox"><div style="text-align:center;color:var(--muted);">Sin movimientos hoy</div></div>
   </div>
 
+  <div id="viewSearch" class="hidden"></div>
   <div id="viewMonth" class="hidden"></div>
   <input type="file" id="restoreFile" accept=".json" class="hidden" onchange="restoreDB(this)">
 <script>
@@ -145,9 +147,12 @@
 
   function switchTab(t) {
     document.getElementById('viewDay').classList.toggle('hidden', t !== 'day');
+    document.getElementById('viewSearch').classList.toggle('hidden', t !== 'search');
     document.getElementById('viewMonth').classList.toggle('hidden', t !== 'month');
     document.getElementById('tabDayBtn').classList.toggle('active', t === 'day');
+    document.getElementById('tabSearchBtn').classList.toggle('active', t === 'search');
     document.getElementById('tabMonthBtn').classList.toggle('active', t === 'month');
+    if (t === 'search') renderSearch();
     if (t === 'month') renderMonth();
   }
 
@@ -306,7 +311,8 @@
       ok: prodReal >= 25.5,
       counts: counts,
       cleanTimes: cleanTimes,
-      motives: motives
+      motives: motives,
+      movs: movs
     });
 
     localStorage.setItem('v6_history', JSON.stringify(history));
@@ -502,6 +508,99 @@
     renderMonth();
   }
 
+  let selectedSearchDate = new Date().toISOString().slice(0, 10);
+
+  function changeSearchDate(newDate) {
+    if (!newDate) return;
+    selectedSearchDate = newDate;
+    renderSearch();
+  }
+
+  function stepSearchDay(delta) {
+    const d = new Date(selectedSearchDate + 'T12:00:00');
+    d.setDate(d.getDate() + delta);
+    selectedSearchDate = d.toISOString().slice(0, 10);
+    renderSearch();
+  }
+
+  function renderSearch() {
+    const v = document.getElementById('viewSearch');
+    const sorted = history.slice().sort((a, b) => a.date.localeCompare(b.date));
+
+    if (sorted.length > 0 && !sorted.some(x => x.date === selectedSearchDate)) {
+      const todayStr = new Date().toISOString().slice(0, 10);
+      if (selectedSearchDate === todayStr) {
+        selectedSearchDate = sorted[sorted.length - 1].date;
+      }
+    }
+
+    let html = '<div class="month-card">' +
+      '<div style="font-size:0.75rem;color:var(--muted);margin-bottom:6px;">SELECCIONA O BUSCA UNA FECHA:</div>' +
+      '<div style="display:grid;grid-template-columns:auto 1fr auto;gap:6px;align-items:center;">' +
+      '<button class="btn-sec" style="padding:10px 14px;" onclick="stepSearchDay(-1)">&lt; Ant</button>' +
+      '<input type="date" value="' + selectedSearchDate + '" onchange="changeSearchDate(this.value)" style="width:100%;padding:9px;border-radius:9px;border:1px solid #334155;background:#0f172a;color:#fff;font-weight:bold;text-align:center;">' +
+      '<button class="btn-sec" style="padding:10px 14px;" onclick="stepSearchDay(1)">Sig &gt;</button>' +
+      '</div>';
+
+    if (sorted.length > 0) {
+      html += '<div style="margin-top:8px;display:flex;gap:5px;overflow-x:auto;padding-bottom:4px;">' +
+        sorted.slice().reverse().map(d => {
+          const active = d.date === selectedSearchDate;
+          return '<button onclick="changeSearchDate(\'' + d.date + '\')" style="padding:5px 9px;border-radius:14px;border:none;font-size:0.72rem;font-weight:bold;white-space:nowrap;background:' + (active ? '#2563eb' : '#334155') + ';color:#fff;">' + d.date.slice(5) + '</button>';
+        }).join('') + '</div>';
+    }
+    html += '</div>';
+
+    const dayRecs = sorted.filter(d => d.date === selectedSearchDate);
+    if (dayRecs.length === 0) {
+      html += '<div class="month-card" style="text-align:center;color:var(--muted);">No hay registros guardados para el dia <strong>' + selectedSearchDate + '</strong>.</div>';
+      v.innerHTML = html;
+      return;
+    }
+
+    dayRecs.forEach(d => {
+      if (d.kind === 'BAJA') {
+        html += '<div class="month-card" style="border-left:6px solid #64748b;"><h3>' + d.date + ' - Baja / Ausencia</h3><p style="color:var(--muted);font-size:0.85rem;">Este dia no computa horas ni altera tu media mensual.</p></div>';
+        return;
+      }
+      if (d.kind === 'FRUTA_DIA') {
+        html += '<div class="month-card" style="border-left:6px solid #d97706;"><h3>' + d.date + ' - ' + d.motives + '</h3><p style="font-size:0.85rem;">Horas incentivadas: <strong>' + d.otherHours + 'h</strong> (No penaliza tu media de maquinista).</p></div>';
+        return;
+      }
+
+      const c = d.counts || { EP:0, RU:0, RK:0, RP:0, RS:0 };
+      const ct = d.cleanTimes || { EP:0, RU:0, RK:0, RP:0, RS:0 };
+      const avgCat = (k) => c[k] > 0 ? fmtSec(Math.round(ct[k] / c[k])) : '--:--';
+
+      html += '<div class="month-card" style="border:2px solid ' + (d.ok ? '#16a34a' : '#dc2626') + ';">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;">' +
+        '<span style="font-weight:800;font-size:1.05rem;">' + d.date + '</span>' +
+        '<span style="padding:3px 9px;border-radius:12px;font-size:0.75rem;font-weight:bold;background:' + (d.ok ? '#16a34a' : '#dc2626') + ';">' + (d.ok ? 'OBJETIVO OK' : 'BAJO') + '</span></div>' +
+        '<div style="font-size:2.3rem;font-weight:900;margin:6px 0;">' + d.total + ' palets <small style="font-size:1rem;color:#38bdf8;">(' + d.prodReal.toFixed(2).replace('.', ',') + ' p/h)</small></div>' +
+        '<div style="font-size:0.82rem;line-height:1.55;border-top:1px solid #334155;padding-top:6px;">' +
+        '• Tiempo Maquina: <strong>' + d.machineHours + 'h</strong> | Otros/Tramos: <strong>' + d.otherHours + 'h</strong><br>' +
+        '• Media sobre Media: <strong>' + d.avgOfAvgs.toFixed(2).replace('.', ',') + ' p/h</strong><br>' +
+        '• Motivos: <strong>' + d.motives + '</strong></div>' +
+        '<div style="margin-top:8px;background:#0f172a;padding:8px;border-radius:8px;font-size:0.8rem;line-height:1.6;">' +
+        '<strong>DESGLOSE POR MOVIMIENTO:</strong><br>' +
+        'EP (Entrada): <strong>' + c.EP + '</strong> (Med: ' + avgCat('EP') + ')<br>' +
+        'RU (Reubicacion): <strong>' + c.RU + '</strong> (Med: ' + avgCat('RU') + ')<br>' +
+        'RK (Dinamica): <strong>' + c.RK + '</strong> (Med: ' + avgCat('RK') + ')<br>' +
+        'RP (Reposicion): <strong>' + c.RP + '</strong> (Med: ' + avgCat('RP') + ')<br>' +
+        'RS (Semipalet): <strong>' + c.RS + '</strong> (Med: ' + avgCat('RS') + ')</div>';
+
+      if (d.movs && d.movs.length > 0) {
+        html += '<div style="margin-top:8px;font-size:0.75rem;max-height:140px;overflow-y:auto;background:#0f172a;padding:6px;border-radius:8px;">' +
+          '<strong>REGISTRO HORA POR HORA:</strong>' +
+          d.movs.map(m => '<div class="log-row"><span>#' + m.id + ' [' + m.type + '] ' + m.time + '</span><span>' + fmtSec(m.netSec) + '</span></div>').join('') +
+          '</div>';
+      }
+      html += '</div>';
+    });
+
+    v.innerHTML = html;
+  }
+
   function renderMonth() {
     const v = document.getElementById('viewMonth');
     const sorted = history.slice().sort((a, b) => a.date.localeCompare(b.date));
@@ -628,21 +727,30 @@
   function matchVoiceWord(rawText) {
     const t = rawText.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
     if (!t) return null;
-    if (t.includes('semipalet') || t.includes('semi') || t.includes('masiva') || t.includes('cinco') || t.includes('5') || t.includes('rs')) return 'RS';
-    if (t.includes('reposicion') || t.includes('paleta') || t.includes('picking') || t.includes('cuatro') || t.includes('4') || t.includes('rp')) return 'RP';
-    if (t.includes('dinamica') || t.includes('merma') || t.includes('carril') || t.includes('tres') || t.includes('3') || t.includes('rk')) return 'RK';
-    if (t.includes('reubicacion') || t.includes('cambio') || t.includes('f10') || t.includes('dos') || t.includes('2') || t.includes('ru')) return 'RU';
-    if (t.includes('entrada') || t.includes('muelle') || t.includes('listo') || t.includes('uno') || t.includes('1') || t.includes('ep')) return 'EP';
+    const words = t.split(/[\s,.;:!?]+/);
+    const has = (arr) => arr.some(w => words.includes(w));
+
+    if (has(['semipalet','semi','masiva','cinco','5','rs'])) return 'RS';
+    if (has(['reposicion','paleta','picking','cuatro','4','rp'])) return 'RP';
+    if (has(['dinamica','merma','carril','tres','3','rk'])) return 'RK';
+    if (has(['reubicacion','cambio','f10','dos','2','ru'])) return 'RU';
+    if (has(['entrada','muelle','listo','uno','1','ep'])) return 'EP';
     return null;
   }
 
+  let fallbackTimer = null;
   function checkFallbackText(el) {
+    clearTimeout(fallbackTimer);
     const matched = matchVoiceWord(el.value);
     if (matched) {
       el.value = '';
       addMov(matched, 'VozTeclado');
-    } else if (el.value.length > 25) {
-      el.value = '';
+      setTimeout(() => el.focus(), 100);
+    } else {
+      fallbackTimer = setTimeout(() => {
+        el.value = '';
+        el.focus();
+      }, 1800);
     }
   }
 
@@ -729,6 +837,9 @@
 </script>
 </body>
 </html>
+
+
+
 
 
 
