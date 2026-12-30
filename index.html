@@ -3,44 +3,48 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Productividad Carretillero v4.0</title>
+<title>Contador Inteligente de Palets</title>
 <style>
   :root { --bg:#0f172a; --card:#1e293b; --text:#f8fafc; --muted:#94a3b8; --green:#16a34a; --yellow:#eab308; --red:#dc2626; --blue:#2563eb; }
   * { box-sizing:border-box; font-family:system-ui,-apple-system,sans-serif; user-select:none; -webkit-user-select:none; }
   body { margin:0; padding:10px; background:var(--bg); color:var(--text); display:flex; flex-direction:column; gap:8px; min-height:100vh; }
   .top-bar { display:flex; justify-content:space-between; align-items:center; background:var(--card); padding:8px 12px; border-radius:10px; }
   .date-str { font-size:0.78rem; color:#38bdf8; font-weight:700; }
-  .badge { padding:4px 9px; border-radius:16px; font-size:0.73rem; font-weight:bold; background:#334155; max-width:56%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .badge { padding:4px 9px; border-radius:16px; font-size:0.73rem; font-weight:bold; background:#334155; max-width:55%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .badge.listening { background:var(--green); } .badge.error { background:var(--red); }
   .tabs { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
-  .tab-btn { background:#1e293b; color:var(--muted); border:1px solid #334155; padding:9px; border-radius:10px; font-weight:700; font-size:0.84rem; }
+  .tab-btn { background:#1e293b; color:var(--muted); border:1px solid #334155; padding:9px; border-radius:10px; font-weight:700; font-size:0.82rem; }
   .tab-btn.active { background:var(--blue); color:#fff; border-color:var(--blue); }
   .shift-btns { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
   .btn-start { background:#16a34a; color:#fff; border:none; border-radius:10px; padding:11px; font-weight:800; font-size:0.85rem; }
   .btn-start.started { background:#1e293b; border:1px solid #16a34a; color:#4ade80; }
   .btn-end { background:#b91c1c; color:#fff; border:none; border-radius:10px; padding:11px; font-weight:800; font-size:0.85rem; }
-  .main-box { background:var(--card); border-radius:14px; padding:10px; text-align:center; border:3px solid #334155; }
+  .main-box { background:var(--card); border-radius:14px; padding:10px; text-align:center; border:4px solid #334155; transition:border-color 0.3s; }
   .main-box.ok { border-color:var(--green); } .main-box.warn { border-color:var(--yellow); } .main-box.bad { border-color:var(--red); }
-  .big-num { font-size:3.4rem; font-weight:900; line-height:1; }
-  .sub-num { font-size:0.8rem; color:var(--muted); margin-top:3px; }
+  .big-num { font-size:3.6rem; font-weight:900; line-height:1; }
+  .sub-num { font-size:0.79rem; color:var(--muted); margin-top:3px; }
   .status-line { font-size:0.85rem; font-weight:700; margin-top:4px; }
-  .mov-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .mov-grid { display:grid; grid-template-columns:1fr 1fr; gap:7px; }
   .mov-btn {
-    border:none; border-radius:14px; padding:13px 8px; color:#fff; font-weight:800;
+    border:none; border-radius:13px; padding:12px 6px; color:#fff; font-weight:800;
     display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px;
-    box-shadow:0 4px 10px rgba(0,0,0,0.3); transition:transform 0.12s, outline 0.12s;
+    box-shadow:0 3px 8px rgba(0,0,0,0.3); transition:transform 0.12s;
   }
   .mov-btn:active, .mov-btn.voice-hit { transform:scale(0.95); outline:4px solid #fff; filter:brightness(1.25); }
   .mov-btn:disabled { opacity:0.45; }
-  .mov-btn span { font-size:1.05rem; } .mov-btn small { font-size:0.71rem; font-weight:600; opacity:0.9; }
-  .ep { background:#2563eb; } .ru { background:#0284c7; } .rk { background:#d97706; } .rp { background:#7c3aed; }
+  .mov-btn span { font-size:0.98rem; } .mov-btn small { font-size:0.69rem; font-weight:600; opacity:0.92; }
+  .ep { background:#2563eb; } .ru { background:#0284c7; } .rk { background:#d97706; } .rp { background:#7c3aed; } .rs { background:#0d9488; grid-column:span 2; }
+  .voice-fallback {
+    width:100%; background:#1e293b; color:#4ade80; border:1px dashed #0d9488; border-radius:9px;
+    padding:9px; font-size:0.83rem; text-align:center; outline:none; user-select:text; -webkit-user-select:text;
+  }
   .stats-grid { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
   .stat { background:var(--card); padding:8px; border-radius:10px; }
-  .stat label { font-size:0.65rem; color:var(--muted); text-transform:uppercase; display:block; }
-  .stat strong { font-size:0.95rem; }
+  .stat label { font-size:0.64rem; color:var(--muted); text-transform:uppercase; display:block; }
+  .stat strong { font-size:0.9rem; }
   .controls { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
-  .btn-sec { background:#334155; color:#fff; border:none; border-radius:9px; padding:10px; font-size:0.8rem; font-weight:600; }
-  .log-box { background:var(--card); border-radius:10px; padding:8px; max-height:130px; overflow-y:auto; font-size:0.77rem; }
+  .btn-sec { background:#334155; color:#fff; border:none; border-radius:9px; padding:10px; font-size:0.79rem; font-weight:600; }
+  .log-box { background:var(--card); border-radius:10px; padding:8px; max-height:130px; overflow-y:auto; font-size:0.76rem; }
   .log-row { display:flex; justify-content:space-between; padding:4px 0; border-bottom:1px solid #334155; }
   .hidden { display:none !important; }
   .month-card { background:var(--card); border-radius:12px; padding:12px; margin-bottom:8px; }
@@ -57,7 +61,7 @@
 
   <div class="tabs">
     <button id="tabDayBtn" class="tab-btn active" onclick="switchTab('day')">TURNO HOY</button>
-    <button id="tabMonthBtn" class="tab-btn" onclick="switchTab('month')">BASE DATOS / MES</button>
+    <button id="tabMonthBtn" class="tab-btn" onclick="switchTab('month')">HOJA INCENTIVOS / MES</button>
   </div>
 
   <div id="viewDay" style="display:flex;flex-direction:column;gap:8px;">
@@ -67,39 +71,45 @@
     </div>
 
     <div id="mainBox" class="main-box">
-      <div class="sub-num">PALETS MOVIDOS (OBJ: 204 min / 208 opt)</div>
+      <div class="sub-num">PALETS TOTALES MOVIDOS (OBJ: 204 min / 208 opt)</div>
       <div class="big-num" id="totalPalets">0</div>
-      <div class="sub-num" id="rawCountLine">EP: 0 | RU: 0 | RK: 0 | RP: 0</div>
+      <div class="sub-num" id="rawCountLine">Maquina Real: 0h 00m | Equiv. 8h: 0 palets</div>
       <div class="status-line" id="statusLine">Pulsa INICIAR TURNO para empezar</div>
     </div>
 
     <div class="mov-grid">
       <button class="mov-btn ep" id="btnEP" onclick="addMov('EP','Toque')" disabled>
-        <span>EP - Entrada (<b id="cntEP">0</b>)</span><small id="avgEP">Di "Entrada" o "Uno"</small>
+        <span>EP - Entrada (<b id="cntEP">0</b>)</span><small id="statEP">-- p/h | Di "Entrada"</small>
       </button>
       <button class="mov-btn ru" id="btnRU" onclick="addMov('RU','Toque')" disabled>
-        <span>RU - Reubic (<b id="cntRU">0</b>)</span><small id="avgRU">Di "Cambio" o "Dos"</small>
+        <span>RU - Reubic (<b id="cntRU">0</b>)</span><small id="statRU">-- p/h | Di "Cambio"</small>
       </button>
       <button class="mov-btn rk" id="btnRK" onclick="addMov('RK','Toque')" disabled>
-        <span>RK - Dinamica (<b id="cntRK">0</b>)</span><small id="avgRK">Di "Dinamica" o "Tres"</small>
+        <span>RK - Dinamica (<b id="cntRK">0</b>)</span><small id="statRK">-- p/h | Di "Dinamica"</small>
       </button>
       <button class="mov-btn rp" id="btnRP" onclick="addMov('RP','Toque')" disabled>
-        <span>RP - Reposic (<b id="cntRP">0</b>)</span><small id="avgRP">Di "Reposicion" o "Cuatro"</small>
+        <span>RP - Reposic (<b id="cntRP">0</b>)</span><small id="statRP">-- p/h | Di "Reposicion"</small>
+      </button>
+      <button class="mov-btn rs" id="btnRS" onclick="addMov('RS','Toque')" disabled>
+        <span>RS - Semipalet (<b id="cntRS">0</b>)</span><small id="statRS">-- p/h | Di "Semipalet"</small>
       </button>
     </div>
 
+    <input type="text" id="voiceTextFallback" class="voice-fallback" placeholder="Micro teclado Samsung: dicta Entrada, Cambio, Dinamica, Reposicion o Semipalet" oninput="checkFallbackText(this)">
+
     <div class="stats-grid">
-      <div class="stat"><label>Prod. Oficial (Base 8h)</label><strong id="prod8h">0,00 p/h</strong></div>
-      <div class="stat"><label>Ritmo Efectivo (Hasta 21:48)</label><strong id="prodPace">0,00 p/h</strong></div>
+      <div class="stat"><label>Ritmo Real Maquina</label><strong id="prodPace">0,00 p/h</strong></div>
+      <div class="stat"><label>Media sobre Media (5 Tipos)</label><strong id="avgOfAvgs">0,00 p/h</strong></div>
       <div class="stat"><label>Ultimo Movimiento</label><strong id="lastTime">--:--</strong></div>
-      <div class="stat"><label>Media Tiempo / Palet</label><strong id="avgAllTime">--:--</strong></div>
+      <div class="stat"><label>Tramos / Motivos Hoy</label><strong id="justList">Ninguno</strong></div>
     </div>
 
     <div class="controls">
       <button class="btn-sec" style="background:#0d9488;" id="btnVoice" onclick="toggleVoice()">Activar Voz</button>
+      <button class="btn-sec" style="background:#d97706;" onclick="addTimeRange()">+ Tramo (Ej: Fruta)</button>
       <button class="btn-sec" onclick="undoLast()">Deshacer Ultimo</button>
       <button class="btn-sec" style="background:#4f46e5;" onclick="backupDB()">Guardar Copia (BD)</button>
-      <button class="btn-sec" style="background:#7f1d1d;" onclick="clearCurrentDay()">Reiniciar Turno</button>
+      <button class="btn-sec" style="background:#7f1d1d;grid-column:span 2;" onclick="clearCurrentDay()">Reiniciar Turno Actual</button>
     </div>
 
     <div class="log-box" id="logBox"><div style="text-align:center;color:var(--muted);">Sin movimientos hoy</div></div>
@@ -109,9 +119,12 @@
   <input type="file" id="restoreFile" accept=".json" class="hidden" onchange="restoreDB(this)">
 <script>
   const ANTI_BOUNCE_MS = 1800;
-  let shiftStart = localStorage.getItem('ill_start') || null;
-  let movs = JSON.parse(localStorage.getItem('ill_movs') || '[]');
-  let history = JSON.parse(localStorage.getItem('ill_history') || '[]');
+  const DEAD_TIME_SEC = 240; // Tiempos muertos normales <= 4 min no penalizan
+
+  let shiftStart = localStorage.getItem('v6_start') || null;
+  let movs = JSON.parse(localStorage.getItem('v6_movs') || '[]');
+  let ranges = JSON.parse(localStorage.getItem('v6_ranges') || '[]');
+  let history = JSON.parse(localStorage.getItem('v6_history') || '[]');
   let recognition = null, isListening = false, wakeLock = null, lastTap = 0;
 
   function beep(f, d) {
@@ -140,7 +153,7 @@
   function startShift() {
     if (shiftStart) return;
     shiftStart = new Date().toISOString();
-    localStorage.setItem('ill_start', shiftStart);
+    localStorage.setItem('v6_start', shiftStart);
     keepAwake();
     beep(1100, 0.25);
     updateUI();
@@ -151,6 +164,42 @@
     if (!btn) return;
     btn.classList.add('voice-hit');
     setTimeout(() => btn.classList.remove('voice-hit'), 450);
+  }
+
+  function parseHM(hmStr) {
+    const clean = hmStr.trim().replace('h', ':').replace('H', ':');
+    const parts = clean.split(':');
+    const h = parseInt(parts[0], 10);
+    const m = parts[1] ? parseInt(parts[1], 10) : 0;
+    if (isNaN(h) || isNaN(m) || h < 0 || h > 23 || m < 0 || m > 59) return null;
+    return h * 60 + m;
+  }
+
+  function addTimeRange() {
+    const sStr = prompt('Hora inicio actividad (ej. 14:00):', '14:00');
+    if (!sStr) return;
+    const eStr = prompt('Hora fin actividad (ej. 17:37):', '17:37');
+    if (!eStr) return;
+    const reason = prompt('Motivo (ej. Fruta, Tarde autobus, Recoger palets):', 'Fruta');
+    if (!reason) return;
+
+    const m1 = parseHM(sStr), m2 = parseHM(eStr);
+    if (m1 === null || m2 === null || m2 <= m1) {
+      alert('Horas no validas. Usa formato HH:MM (ej. 14:00 y 17:37).');
+      return;
+    }
+
+    const mins = m2 - m1;
+    ranges.push({
+      start: sStr,
+      end: eStr,
+      startMin: m1,
+      endMin: m2,
+      mins: mins,
+      reason: reason.trim()
+    });
+    localStorage.setItem('v6_ranges', JSON.stringify(ranges));
+    updateUI();
   }
 
   function addMov(type, src) {
@@ -165,13 +214,16 @@
     const prev = movs.length > 0 ? new Date(movs[movs.length - 1].ts) : new Date(shiftStart);
     let rawSec = Math.round((now - prev) / 1000);
 
+    // Descuento descanso + margen (20:00 a 20:30)
     let breakSec = 0;
     const b1 = new Date(now); b1.setHours(20, 0, 0, 0);
     const b2 = new Date(now); b2.setHours(20, 30, 0, 0);
     const ov1 = Math.max(prev.getTime(), b1.getTime()), ov2 = Math.min(now.getTime(), b2.getTime());
     if (ov2 > ov1) breakSec = Math.round((ov2 - ov1) / 1000);
 
-    const netSec = Math.max(0, rawSec - breakSec);
+    let netSec = Math.max(1, rawSec - breakSec);
+    // Si hay espera normal (>4m), se limpia el exceso para calcular la media limpia de maniobra
+    const cleanSec = netSec > DEAD_TIME_SEC ? DEAD_TIME_SEC : netSec;
 
     movs.push({
       id: movs.length + 1,
@@ -179,144 +231,92 @@
       ts: now.toISOString(),
       time: now.toTimeString().slice(0, 8),
       netSec: netSec,
+      cleanSec: cleanSec,
       src: src || 'Toque'
     });
 
-    localStorage.setItem('ill_movs', JSON.stringify(movs));
+    localStorage.setItem('v6_movs', JSON.stringify(movs));
     beep(950, 0.18);
     if (navigator.vibrate) navigator.vibrate([100, 40, 100]);
     updateUI();
   }
 
   function endShift() {
-    if (movs.length === 0) { alert('No hay movimientos registrados hoy.'); return; }
-    if (!confirm('Finalizar jornada de carretillero y guardar en base de datos?')) return;
+    if (movs.length === 0 && ranges.length === 0) {
+      alert('No hay movimientos ni tramos registrados hoy.');
+      return;
+    }
+    if (!confirm('Finalizar jornada y guardar en la Hoja de Incentivos?')) return;
 
+    const counts = { EP: 0, RU: 0, RK: 0, RP: 0, RS: 0 };
+    const cleanTimes = { EP: 0, RU: 0, RK: 0, RP: 0, RS: 0 };
+    movs.forEach(m => {
+      counts[m.type]++;
+      cleanTimes[m.type] += m.cleanSec;
+    });
+
+    const otherMins = ranges.reduce((s, r) => s + r.mins, 0);
+    const otherHours = Number((otherMins / 60).toFixed(2));
+    const machineHours = Math.max(0, Number((8.0 - otherHours).toFixed(2)));
     const total = movs.length;
-    const prod8h = total / 8.0;
-    const counts = { EP: 0, RU: 0, RK: 0, RP: 0 };
-    const times = { EP: 0, RU: 0, RK: 0, RP: 0 };
-    movs.forEach(m => { counts[m.type]++; times[m.type] += m.netSec; });
+
+    // Productividad real proyectada a 8h segun horas efectivas de maquina
+    const prodReal = machineHours > 0 ? Number((total / machineHours).toFixed(2)) : 0;
+
+    // Media sobre media de las categorias usadas
+    let catRates = [];
+    ['EP','RU','RK','RP','RS'].forEach(k => {
+      if (counts[k] > 0 && cleanTimes[k] > 0) {
+        catRates.push(counts[k] / (cleanTimes[k] / 3600));
+      }
+    });
+    const avgOfAvgs = catRates.length > 0
+      ? Number((catRates.reduce((a, b) => a + b, 0) / catRates.length).toFixed(2))
+      : prodReal;
 
     const dObj = new Date(shiftStart || Date.now());
     const dateStr = dObj.toISOString().slice(0, 10);
+    const motives = ranges.map(r => `${r.start}-${r.end} ${r.reason}`).join(' | ') || 'Jornada completa';
 
     history.push({
       date: dateStr,
       month: dateStr.slice(0, 7),
-      kind: 'MAQUINA',
-      hours: 8,
+      kind: 'TRABAJO',
+      machineHours: machineHours,
+      otherHours: otherHours,
       total: total,
-      prod8h: Number(prod8h.toFixed(2)),
-      ok: prod8h >= 25.5,
+      prodReal: prodReal,
+      avgOfAvgs: avgOfAvgs,
+      ok: prodReal >= 25.5,
       counts: counts,
-      times: times
+      cleanTimes: cleanTimes,
+      motives: motives
     });
 
-    localStorage.setItem('ill_history', JSON.stringify(history));
-    movs = [];
-    shiftStart = null;
-    localStorage.removeItem('ill_movs');
-    localStorage.removeItem('ill_start');
+    localStorage.setItem('v6_history', JSON.stringify(history));
+    movs = []; ranges = []; shiftStart = null;
+    localStorage.removeItem('v6_movs');
+    localStorage.removeItem('v6_ranges');
+    localStorage.removeItem('v6_start');
     beep(600, 0.3);
     updateUI();
     switchTab('month');
   }
-
-  function addSpecialDay(kind) {
-    const defDate = new Date().toISOString().slice(0, 10);
-    const dateStr = prompt('Fecha del registro (AAAA-MM-DD):', defDate);
-    if (!dateStr || dateStr.length !== 10) return;
-
-    if (kind === 'FRUTA') {
-      const hStr = prompt('Horas trabajadas en Fruta / Tareas varias:', '8');
-      const hrs = parseFloat((hStr || '8').replace(',', '.')) || 8;
-      history.push({
-        date: dateStr,
-        month: dateStr.slice(0, 7),
-        kind: 'FRUTA',
-        hours: hrs,
-        total: 0,
-        prod8h: 0,
-        ok: true,
-        counts: { EP: 0, RU: 0, RK: 0, RP: 0 },
-        times: { EP: 0, RU: 0, RK: 0, RP: 0 }
-      });
-    } else if (kind === 'BAJA') {
-      history.push({
-        date: dateStr,
-        month: dateStr.slice(0, 7),
-        kind: 'BAJA',
-        hours: 0,
-        total: 0,
-        prod8h: 0,
-        ok: true,
-        counts: { EP: 0, RU: 0, RK: 0, RP: 0 },
-        times: { EP: 0, RU: 0, RK: 0, RP: 0 }
-      });
-    }
-    localStorage.setItem('ill_history', JSON.stringify(history));
-    renderMonth();
-  }
-
-  function backupDB() {
-    const payload = {
-      version: '4.0',
-      exportedAt: new Date().toISOString(),
-      shiftStart: shiftStart,
-      movs: movs,
-      history: history
-    };
-    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = 'BD_Palets_' + new Date().toISOString().slice(0, 10) + '.json';
-    a.click();
-  }
-
-  function restoreDB(input) {
-    const file = input.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      try {
-        const data = JSON.parse(e.target.result);
-        if (data.history) {
-          history = data.history;
-          localStorage.setItem('ill_history', JSON.stringify(history));
-        }
-        if (data.movs) {
-          movs = data.movs;
-          localStorage.setItem('ill_movs', JSON.stringify(movs));
-        }
-        if (data.shiftStart) {
-          shiftStart = data.shiftStart;
-          localStorage.setItem('ill_start', shiftStart);
-        }
-        alert('Base de datos restaurada correctamente.');
-        updateUI();
-        renderMonth();
-      } catch (err) {
-        alert('Archivo de copia no valido.');
-      }
-    };
-    reader.readAsText(file);
-  }
   function undoLast() {
     if (movs.length === 0) return;
-    if (confirm('Borrar el ultimo movimiento?')) {
+    if (confirm('Borrar el ultimo movimiento registrado?')) {
       movs.pop();
-      localStorage.setItem('ill_movs', JSON.stringify(movs));
+      localStorage.setItem('v6_movs', JSON.stringify(movs));
       updateUI();
     }
   }
 
   function clearCurrentDay() {
     if (confirm('Reiniciar el turno actual sin guardarlo?')) {
-      movs = [];
-      shiftStart = null;
-      localStorage.removeItem('ill_movs');
-      localStorage.removeItem('ill_start');
+      movs = []; ranges = []; shiftStart = null;
+      localStorage.removeItem('v6_movs');
+      localStorage.removeItem('v6_ranges');
+      localStorage.removeItem('v6_start');
       updateUI();
     }
   }
@@ -324,6 +324,11 @@
   function fmtSec(s) {
     const m = Math.floor(s / 60), sec = s % 60;
     return m + 'm ' + (sec < 10 ? '0' : '') + sec + 's';
+  }
+
+  function fmtMinToHM(totalMins) {
+    const h = Math.floor(totalMins / 60), m = Math.round(totalMins % 60);
+    return h + 'h ' + (m < 10 ? '0' : '') + m + 'm';
   }
 
   function updateUI() {
@@ -339,7 +344,7 @@
     else document.getElementById('breakTag').innerText = '';
 
     const bStart = document.getElementById('btnStart');
-    const btns = ['btnEP', 'btnRU', 'btnRK', 'btnRP'];
+    const btns = ['btnEP', 'btnRU', 'btnRK', 'btnRP', 'btnRS'];
     if (shiftStart) {
       bStart.innerText = 'INICIADO ' + new Date(shiftStart).toTimeString().slice(0, 5);
       bStart.classList.add('started');
@@ -350,30 +355,39 @@
       btns.forEach(id => document.getElementById(id).disabled = true);
     }
 
-    const counts = { EP: 0, RU: 0, RK: 0, RP: 0 };
-    const times = { EP: 0, RU: 0, RK: 0, RP: 0 };
-    let totalNetSec = 0;
-
+    const counts = { EP: 0, RU: 0, RK: 0, RP: 0, RS: 0 };
+    const cleanTimes = { EP: 0, RU: 0, RK: 0, RP: 0, RS: 0 };
     movs.forEach(m => {
       counts[m.type]++;
-      times[m.type] += m.netSec;
-      totalNetSec += m.netSec;
+      cleanTimes[m.type] += m.cleanSec;
     });
 
     const total = movs.length;
     document.getElementById('totalPalets').innerText = total;
-    document.getElementById('rawCountLine').innerText = 'EP: ' + counts.EP + ' | RU: ' + counts.RU + ' | RK: ' + counts.RK + ' | RP: ' + counts.RP;
 
-    ['EP','RU','RK','RP'].forEach(k => {
+    const otherMins = ranges.reduce((s, r) => s + r.mins, 0);
+    const machineMinsFull = Math.max(0, 480 - otherMins); // Base 8h = 480m
+    const equiv8h = machineMinsFull > 0 ? Math.round((total / (machineMinsFull / 60)) * 8) : 0;
+    document.getElementById('rawCountLine').innerText = 'Maquina: ' + fmtMinToHM(machineMinsFull) + ' | Equiv. 8h: ' + equiv8h + ' palets';
+
+    let catRates = [];
+    ['EP','RU','RK','RP','RS'].forEach(k => {
       document.getElementById('cnt' + k).innerText = counts[k];
-      const word = k === 'EP' ? 'Entrada' : (k === 'RU' ? 'Cambio' : (k === 'RK' ? 'Dinamica' : 'Reposicion'));
-      const avgStr = counts[k] > 0 ? fmtSec(Math.round(times[k] / counts[k])) : '--:--';
-      document.getElementById('avg' + k).innerText = avgStr + ' | "' + word + '"';
+      const word = k === 'EP' ? 'Entrada' : (k === 'RU' ? 'Cambio' : (k === 'RK' ? 'Dinamica' : (k === 'RP' ? 'Reposicion' : 'Semipalet')));
+      if (counts[k] > 0 && cleanTimes[k] > 0) {
+        const rate = counts[k] / (cleanTimes[k] / 3600);
+        catRates.push(rate);
+        const avgS = Math.round(cleanTimes[k] / counts[k]);
+        document.getElementById('stat' + k).innerText = rate.toFixed(1).replace('.', ',') + ' p/h (' + fmtSec(avgS) + ')';
+      } else {
+        document.getElementById('stat' + k).innerText = '-- p/h | Di "' + word + '"';
+      }
     });
 
-    const prod8h = total / 8.0;
-    document.getElementById('prod8h').innerText = prod8h.toFixed(2).replace('.', ',') + ' p/h';
+    const avgOfAvgs = catRates.length > 0 ? (catRates.reduce((a, b) => a + b, 0) / catRates.length) : 0;
+    document.getElementById('avgOfAvgs').innerText = avgOfAvgs.toFixed(2).replace('.', ',') + ' p/h';
 
+    // Ritmo real transcurrido (topado a 21:48 y descontando pausa 20:00-20:30 y tramos justificados)
     let pace = 0;
     if (shiftStart) {
       const stDate = new Date(shiftStart);
@@ -386,32 +400,43 @@
       const b2 = new Date(now); b2.setHours(20, 30, 0, 0);
       const ov1 = Math.max(stDate.getTime(), b1.getTime()), ov2 = Math.min(endCap.getTime(), b2.getTime());
       if (ov2 > ov1) activeMs -= (ov2 - ov1);
+      // Descontar tramos justificados que caigan dentro del tiempo transcurrido
+      const stMin = stDate.getHours() * 60 + stDate.getMinutes();
+      const enMin = endCap.getHours() * 60 + endCap.getMinutes();
+      ranges.forEach(r => {
+        const ro1 = Math.max(stMin, r.startMin), ro2 = Math.min(enMin, r.endMin);
+        if (ro2 > ro1) activeMs -= (ro2 - ro1) * 60000;
+      });
       const effHours = Math.max(1 / 60, activeMs / 3600000);
-      pace = (total / effHours) * (7.30 / 8.0);
+      const targetEffHours = Math.max(0.5, 7.30 - (otherMins / 60));
+      pace = (total / effHours) * (targetEffHours / Math.max(0.5, 8.0 - (otherMins / 60)));
     }
     document.getElementById('prodPace').innerText = pace.toFixed(2).replace('.', ',') + ' p/h';
 
     const box = document.getElementById('mainBox');
     const stLine = document.getElementById('statusLine');
     box.className = 'main-box';
+    const refRate = total >= 3 ? pace : avgOfAvgs;
     if (!shiftStart) {
       stLine.innerText = 'Pulsa INICIAR TURNO para empezar';
     } else if (total === 0) {
       stLine.innerText = 'Esperando primer movimiento...';
-    } else if (pace >= 26.0) {
+    } else if (refRate >= 26.0) {
       box.classList.add('ok');
-      stLine.innerText = 'OBJETIVO OK (' + Math.round(pace * 8) + ' palets proyectados)';
-    } else if (pace >= 25.5) {
+      stLine.innerText = 'OBJETIVO OK (' + equiv8h + ' palets equiv. 8h)';
+    } else if (refRate >= 25.5) {
       box.classList.add('warn');
-      stLine.innerText = 'REDONDEO OK (' + Math.round(pace * 8) + ' palets proyectados)';
+      stLine.innerText = 'REDONDEO OK (' + equiv8h + ' palets equiv. 8h)';
     } else {
       box.classList.add('bad');
-      stLine.innerText = 'RITMO BAJO - Faltan ' + Math.max(0, 204 - total) + ' palets para 204';
+      stLine.innerText = 'RITMO BAJO - Objetivo: >= 25,50 p/h';
     }
 
     const last = movs[movs.length - 1];
     document.getElementById('lastTime').innerText = last ? fmtSec(last.netSec) + ' (' + last.type + ')' : '--:--';
-    document.getElementById('avgAllTime').innerText = total > 0 ? fmtSec(Math.round(totalNetSec / total)) : '--:--';
+    document.getElementById('justList').innerText = ranges.length > 0
+      ? ranges.map(r => r.start + '-' + r.end + ' ' + r.reason).join(', ')
+      : 'Ninguno';
 
     const log = document.getElementById('logBox');
     log.innerHTML = total === 0
@@ -420,6 +445,45 @@
           '<div class="log-row"><span><strong>#' + m.id + ' [' + m.type + ']</strong> ' + m.time + ' (' + m.src + ')</span><span style="color:#38bdf8;font-weight:bold;">' + fmtSec(m.netSec) + '</span></div>'
         ).join('');
   }
+  function addFullOtherDay(kind) {
+    const defDate = new Date().toISOString().slice(0, 10);
+    const dateStr = prompt('Fecha del registro (AAAA-MM-DD):', defDate);
+    if (!dateStr || dateStr.length !== 10) return;
+
+    if (kind === 'FRUTA') {
+      const motive = prompt('Motivo (ej. Fruta dia completo, Recoger palets):', 'Fruta dia completo') || 'Fruta';
+      history.push({
+        date: dateStr,
+        month: dateStr.slice(0, 7),
+        kind: 'FRUTA_DIA',
+        machineHours: 0,
+        otherHours: 8,
+        total: 0,
+        prodReal: 0,
+        avgOfAvgs: 0,
+        ok: true,
+        counts: { EP: 0, RU: 0, RK: 0, RP: 0, RS: 0 },
+        motives: motive
+      });
+    } else if (kind === 'BAJA') {
+      history.push({
+        date: dateStr,
+        month: dateStr.slice(0, 7),
+        kind: 'BAJA',
+        machineHours: 0,
+        otherHours: 0,
+        total: 0,
+        prodReal: 0,
+        avgOfAvgs: 0,
+        ok: true,
+        counts: { EP: 0, RU: 0, RK: 0, RP: 0, RS: 0 },
+        motives: 'Baja / Ausencia'
+      });
+    }
+    localStorage.setItem('v6_history', JSON.stringify(history));
+    renderMonth();
+  }
+
   function renderMonth() {
     const v = document.getElementById('viewMonth');
     const sorted = history.slice().sort((a, b) => a.date.localeCompare(b.date));
@@ -427,69 +491,140 @@
     const monthDays = sorted.filter(d => d.month === currentMonth);
     const list = monthDays.length > 0 ? monthDays : sorted;
 
-    let horasMaquina = 0, horasFruta = 0, diasBaja = 0, totPalets = 0;
-    let sumC = { EP: 0, RU: 0, RK: 0, RP: 0 }, sumT = { EP: 0, RU: 0, RK: 0, RP: 0 };
+    let horasMaq = 0, horasOtros = 0, diasBaja = 0, totPalets = 0;
+    let sumC = { EP: 0, RU: 0, RK: 0, RP: 0, RS: 0 };
 
     list.forEach(d => {
       if (d.kind === 'BAJA') { diasBaja++; }
-      else if (d.kind === 'FRUTA') { horasFruta += (d.hours || 8); }
       else {
-        horasMaquina += (d.hours || 8);
-        totPalets += d.total;
-        ['EP','RU','RK','RP'].forEach(k => {
-          sumC[k] += (d.counts[k] || 0);
-          sumT[k] += (d.times ? (d.times[k] || 0) : 0);
-        });
+        horasMaq += (d.machineHours || 0);
+        horasOtros += (d.otherHours || 0);
+        totPalets += (d.total || 0);
+        ['EP','RU','RK','RP','RS'].forEach(k => { sumC[k] += (d.counts ? (d.counts[k] || 0) : 0); });
       }
     });
 
-    const horasTotalesIncentivo = horasMaquina + horasFruta;
-    const media = horasMaquina > 0 ? (totPalets / horasMaquina) : 0;
-    const cumple = horasMaquina > 0 && media >= 25.5;
-    const prodEnt = cumple ? Math.max(26, Math.floor(media)) : Math.floor(media);
-    const eurProd = cumple ? (horasTotalesIncentivo * 2.30) : 0;
-    const eurTot = cumple ? (eurProd + 10.80 + 389.24) : 0;
-    const avg = (k) => sumC[k] > 0 ? fmtSec(Math.round(sumT[k] / sumC[k])) : '--:--';
+    const horasIncentivo = horasMaq + horasOtros;
+    const mediaGlobal = horasMaq > 0 ? (totPalets / horasMaq) : 0;
+    const cumple = horasMaq > 0 && mediaGlobal >= 25.5;
+    const prodNomina = cumple ? Math.max(26, Math.floor(mediaGlobal)) : Math.floor(mediaGlobal);
+    const eurProd = cumple ? (horasIncentivo * 2.30) : 0;
+    const eurTotal = cumple ? (eurProd + 10.80 + 389.24) : 0;
 
     let html = '<div class="month-card" style="border:2px solid ' + (cumple ? '#16a34a' : '#dc2626') + ';">' +
-      '<div style="font-size:0.76rem;color:var(--muted);">MES ' + (list[0] ? list[0].month : currentMonth) + ' | Maquina: ' + horasMaquina + 'h | Fruta/Otros: ' + horasFruta + 'h | Bajas: ' + diasBaja + 'd</div>' +
-      '<div style="font-size:2.2rem;font-weight:900;color:' + (cumple ? '#4ade80' : '#f87171') + ';">' + media.toFixed(2).replace('.', ',') + ' p/h <small style="font-size:0.95rem;">(Nomina: ' + prodEnt + ')</small></div>' +
-      '<div style="font-weight:bold;margin-bottom:6px;">' + (cumple ? 'OBJETIVO CUMPLIDO (>= 25,50 -> 26)' : 'POR DEBAJO DE 25,50 p/h') + '</div>' +
-      '<div style="font-size:0.82rem;line-height:1.5;">' +
-      'Total Palets Maquina: <strong>' + totPalets + '</strong><br>' +
-      'EP: ' + sumC.EP + ' (' + avg('EP') + ') | RU: ' + sumC.RU + ' (' + avg('RU') + ')<br>' +
-      'RK: ' + sumC.RK + ' (' + avg('RK') + ') | RP: ' + sumC.RP + ' (' + avg('RP') + ')<br>' +
-      'Plus Prod (' + horasTotalesIncentivo + 'h x 2,30): <strong>' + eurProd.toFixed(2).replace('.', ',') + ' EUR</strong><br>' +
-      '+ PZ Extra (10,80) + PZ (389,24) = <strong style="color:#4ade80;">' + eurTot.toFixed(2).replace('.', ',') + ' EUR</strong></div></div>' +
+      '<div style="font-size:0.75rem;color:var(--muted);">HOJA MENSUAL ' + (list[0] ? list[0].month : currentMonth) + ' | Maquina: ' + horasMaq.toFixed(1) + 'h | Otros: ' + horasOtros.toFixed(1) + 'h | Bajas: ' + diasBaja + 'd</div>' +
+      '<div style="font-size:2.2rem;font-weight:900;color:' + (cumple ? '#4ade80' : '#f87171') + ';">' + mediaGlobal.toFixed(2).replace('.', ',') + ' p/h <small style="font-size:0.95rem;">(Nomina: ' + prodNomina + ')</small></div>' +
+      '<div style="font-weight:bold;margin-bottom:6px;">' + (cumple ? 'OBJETIVO GLOBAL CUMPLIDO (>= 25,50 -> 26)' : 'POR DEBAJO DE 25,50 p/h') + '</div>' +
+      '<div style="font-size:0.81rem;line-height:1.5;">' +
+      'Total Palets Movidos: <strong>' + totPalets + '</strong><br>' +
+      'Desglose: <strong>EP:</strong>' + sumC.EP + ' | <strong>RU:</strong>' + sumC.RU + ' | <strong>RK:</strong>' + sumC.RK + ' | <strong>RP:</strong>' + sumC.RP + ' | <strong>RS:</strong>' + sumC.RS + '<br>' +
+      'Plus Prod (' + horasIncentivo.toFixed(1) + 'h x 2,30): <strong>' + eurProd.toFixed(2).replace('.', ',') + ' EUR</strong><br>' +
+      '+ PZ Extra (10,80) + PZ (389,24) = <strong style="color:#4ade80;">' + eurTotal.toFixed(2).replace('.', ',') + ' EUR</strong></div></div>' +
       '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px;">' +
-      '<button class="btn-sec" style="background:#d97706;" onclick="addSpecialDay(\'FRUTA\')">+ Dia Fruta / Otros</button>' +
-      '<button class="btn-sec" style="background:#475569;" onclick="addSpecialDay(\'BAJA\')">+ Notificar Baja</button>' +
+      '<button class="btn-sec" style="background:#16a34a;grid-column:span 2;font-weight:800;" onclick="exportIncentiveSheet()">DESCARGAR HOJA INCENTIVOS (CSV)</button>' +
+      '<button class="btn-sec" style="background:#d97706;" onclick="addFullOtherDay(\'FRUTA\')">+ Dia Completo Fruta</button>' +
+      '<button class="btn-sec" style="background:#475569;" onclick="addFullOtherDay(\'BAJA\')">+ Notificar Baja</button>' +
       '<button class="btn-sec" style="background:#4f46e5;" onclick="backupDB()">Guardar Copia (BD)</button>' +
       '<button class="btn-sec" style="background:#0d9488;" onclick="document.getElementById(\'restoreFile\').click()">Cargar Copia (BD)</button>' +
       '<button class="btn-sec" style="background:#7f1d1d;grid-column:span 2;" onclick="clearMonth()">Reiniciar Mes (Guarda copia antes)</button></div>';
 
     if (list.length === 0) {
-      html += '<div class="month-card" style="text-align:center;color:var(--muted);">No hay jornadas registradas este mes.</div>';
+      html += '<div class="month-card" style="text-align:center;color:var(--muted);">Aun no hay dias cerrados este mes.</div>';
     } else {
       html += list.slice().reverse().map(d => {
-        if (d.kind === 'FRUTA') {
-          return '<div class="month-card" style="border-left:5px solid #d97706;padding:8px 12px;"><strong>' + d.date + '</strong> - Fruta / Tareas Varias (' + d.hours + 'h incentivadas sin penalizar media)</div>';
-        }
         if (d.kind === 'BAJA') {
-          return '<div class="month-card" style="border-left:5px solid #64748b;padding:8px 12px;"><strong>' + d.date + '</strong> - Baja / Ausencia (No computa en horas)</div>';
+          return '<div class="month-card" style="border-left:5px solid #64748b;padding:8px 12px;"><strong>' + d.date + '</strong> - Baja / Ausencia (No altera media)</div>';
+        }
+        if (d.kind === 'FRUTA_DIA') {
+          return '<div class="month-card" style="border-left:5px solid #d97706;padding:8px 12px;"><strong>' + d.date + '</strong> - ' + d.motives + ' (' + d.otherHours + 'h incentivadas sin penalizar media)</div>';
         }
         return '<div class="month-card" style="border-left:5px solid ' + (d.ok ? '#16a34a' : '#dc2626') + ';padding:8px 12px;">' +
-          '<div style="display:flex;justify-content:space-between;font-weight:bold;"><span>' + d.date + ' (Maquina)</span>' +
-          '<span style="color:' + (d.ok ? '#4ade80' : '#f87171') + ';">' + d.total + ' palets (' + d.prod8h.toFixed(2).replace('.', ',') + ' p/h)</span></div>' +
-          '<div style="font-size:0.75rem;color:var(--muted);margin-top:2px;">EP:' + d.counts.EP + ' | RU:' + d.counts.RU + ' | RK:' + d.counts.RK + ' | RP:' + d.counts.RP + '</div></div>';
+          '<div style="display:flex;justify-content:space-between;font-weight:bold;"><span>' + d.date + ' (' + d.machineHours + 'h maq)</span>' +
+          '<span style="color:' + (d.ok ? '#4ade80' : '#f87171') + ';">' + d.total + ' palets (' + d.prodReal.toFixed(2).replace('.', ',') + ' p/h)</span></div>' +
+          '<div style="font-size:0.74rem;color:var(--muted);margin-top:2px;">EP:' + d.counts.EP + ' RU:' + d.counts.RU + ' RK:' + d.counts.RK + ' RP:' + d.counts.RP + ' RS:' + d.counts.RS + ' | ' + d.motives + '</div></div>';
       }).join('');
     }
     v.innerHTML = html;
   }
+  function exportIncentiveSheet() {
+    if (history.length === 0) { alert('No hay dias guardados para exportar.'); return; }
+    const sorted = history.slice().sort((a, b) => a.date.localeCompare(b.date));
+    let csv = 'FECHA;TIPO_JORNADA;HORAS_MAQUINA;HORAS_OTROS;PALETS_TOTALES;PROD_REAL_PH;MEDIA_SOBRE_MEDIA;EP;RU;RK;RP;RS;OBJETIVO;MOTIVOS_OBSERVACIONES\n';
+    let hMaq = 0, hOtr = 0, pTot = 0, cEP = 0, cRU = 0, cRK = 0, cRP = 0, cRS = 0;
+
+    sorted.forEach(d => {
+      const c = d.counts || { EP:0, RU:0, RK:0, RP:0, RS:0 };
+      csv += `${d.date};${d.kind};${d.machineHours};${d.otherHours};${d.total};${d.prodReal};${d.avgOfAvgs};${c.EP};${c.RU};${c.RK};${c.RP};${c.RS};${d.ok ? 'CUMPLE' : 'NO CUMPLE'};${d.motives}\n`;
+      if (d.kind !== 'BAJA') {
+        hMaq += (d.machineHours || 0); hOtr += (d.otherHours || 0); pTot += (d.total || 0);
+        cEP += c.EP; cRU += c.RU; cRK += c.RK; cRP += c.RP; cRS += c.RS;
+      }
+    });
+
+    const mediaG = hMaq > 0 ? (pTot / hMaq).toFixed(2) : '0.00';
+    const cumpleG = parseFloat(mediaG) >= 25.5;
+    const hInc = hMaq + hOtr;
+    const eurTotal = cumpleG ? ((hInc * 2.30) + 10.80 + 389.24).toFixed(2) : '0.00';
+
+    csv += `\nTOTAL_MES;RESUMEN;${hMaq.toFixed(2)};${hOtr.toFixed(2)};${pTot};${mediaG};-;${cEP};${cRU};${cRK};${cRP};${cRS};${cumpleG ? 'OBJETIVO_OK' : 'BAJO'};INCENTIVO_ESTIMADO: ${eurTotal} EUR\n`;
+
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'Hoja_Incentivos_' + new Date().toISOString().slice(0, 7) + '.csv';
+    a.click();
+  }
+
+  function backupDB() {
+    const payload = { version: '6.0', shiftStart: shiftStart, movs: movs, ranges: ranges, history: history };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'BaseDatos_Palets_' + new Date().toISOString().slice(0, 10) + '.json';
+    a.click();
+  }
+
+  function restoreDB(input) {
+    const file = input.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const d = JSON.parse(e.target.result);
+        if (d.history) { history = d.history; localStorage.setItem('v6_history', JSON.stringify(history)); }
+        if (d.movs) { movs = d.movs; localStorage.setItem('v6_movs', JSON.stringify(movs)); }
+        if (d.ranges) { ranges = d.ranges; localStorage.setItem('v6_ranges', JSON.stringify(ranges)); }
+        if (d.shiftStart) { shiftStart = d.shiftStart; localStorage.setItem('v6_start', shiftStart); }
+        alert('Base de datos cargada con exito.');
+        updateUI(); renderMonth();
+      } catch (err) { alert('Archivo no valido.'); }
+    };
+    reader.readAsText(file);
+  }
 
   function clearMonth() {
-    if (confirm('Has guardado ya tu copia de seguridad? Pulsa Aceptar para vaciar el historial mensual.')) {
-      history = []; localStorage.removeItem('ill_history'); renderMonth();
+    if (confirm('Has guardado ya tu copia de seguridad? Pulsa Aceptar para vaciar el mes.')) {
+      history = []; localStorage.removeItem('v6_history'); renderMonth();
+    }
+  }
+  function matchVoiceWord(rawText) {
+    const t = rawText.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+    if (!t) return null;
+    if (t.includes('semipalet') || t.includes('semi') || t.includes('masiva') || t.includes('cinco') || t.includes('5') || t.includes('rs')) return 'RS';
+    if (t.includes('reposicion') || t.includes('paleta') || t.includes('picking') || t.includes('cuatro') || t.includes('4') || t.includes('rp')) return 'RP';
+    if (t.includes('dinamica') || t.includes('merma') || t.includes('carril') || t.includes('tres') || t.includes('3') || t.includes('rk')) return 'RK';
+    if (t.includes('reubicacion') || t.includes('cambio') || t.includes('f10') || t.includes('dos') || t.includes('2') || t.includes('ru')) return 'RU';
+    if (t.includes('entrada') || t.includes('muelle') || t.includes('listo') || t.includes('uno') || t.includes('1') || t.includes('ep')) return 'EP';
+    return null;
+  }
+
+  function checkFallbackText(el) {
+    const matched = matchVoiceWord(el.value);
+    if (matched) {
+      el.value = '';
+      addMov(matched, 'VozTeclado');
+    } else if (el.value.length > 25) {
+      el.value = '';
     }
   }
 
@@ -497,7 +632,7 @@
   async function toggleVoice() {
     const badge = document.getElementById('voiceBadge');
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SR) { alert('Reconocimiento de voz no soportado en este navegador.'); return; }
+    if (!SR) { alert('Usa el cuadro de respaldo con el microfono de tu teclado Samsung.'); return; }
     if (isListening) {
       isListening = false;
       try { if (recognition) recognition.stop(); } catch (e) {}
@@ -519,23 +654,13 @@
     recognition.continuous = true;
     recognition.interimResults = true;
 
-    recognition.onstart = () => {
-      badge.innerText = 'Escuchando...';
-      badge.className = 'badge listening';
-    };
-
+    recognition.onstart = () => { badge.innerText = 'Escuchando...'; badge.className = 'badge listening'; };
     recognition.onresult = (ev) => {
       for (let i = ev.resultIndex; i < ev.results.length; i++) {
         if (i <= processedIdx) continue;
-        let t = ev.results[i][0].transcript.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
-        badge.innerText = 'Oido: ' + t.slice(-16);
-
-        let matched = null;
-        if (t.includes('reposicion') || t.includes('paleta') || t.includes('picking') || t.includes('cuatro') || t.includes('4')) matched = 'RP';
-        else if (t.includes('dinamica') || t.includes('merma') || t.includes('carril') || t.includes('tres') || t.includes('3')) matched = 'RK';
-        else if (t.includes('reubicacion') || t.includes('cambio') || t.includes('f10') || t.includes('dos') || t.includes('2')) matched = 'RU';
-        else if (t.includes('entrada') || t.includes('muelle') || t.includes('listo') || t.includes('uno') || t.includes('1')) matched = 'EP';
-
+        const txt = ev.results[i].transcript;
+        badge.innerText = 'Oido: ' + txt.slice(-15);
+        const matched = matchVoiceWord(txt);
         if (matched) {
           processedIdx = i;
           addMov(matched, 'Voz');
@@ -543,19 +668,7 @@
         }
       }
     };
-
-    recognition.onerror = (e) => {
-      if (e.error === 'not-allowed') {
-        isListening = false;
-        badge.innerText = 'Micro Bloqueado';
-        badge.className = 'badge error';
-      }
-    };
-
-    recognition.onend = () => {
-      if (isListening) setTimeout(() => startSpeechLoop(SR, badge), 400);
-    };
-
+    recognition.onend = () => { if (isListening) setTimeout(() => startSpeechLoop(SR, badge), 400); };
     try { recognition.start(); } catch (e) {}
   }
 
