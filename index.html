@@ -712,11 +712,24 @@
       document.getElementById('voiceTextFallback').focus();
     }
   }
+  window.recibirVozApp = function(texto) {
+    const badge = document.getElementById('voiceBadge');
+    if (badge) {
+      badge.innerText = 'App: ' + String(texto).slice(-16);
+      badge.className = 'badge listening';
+    }
+    const matched = matchVoiceWord(String(texto));
+    if (matched) {
+      addMov(matched, 'VozApp');
+    }
+  };
+
   setInterval(updateUI, 1000);
   updateUI();
 </script>
 </body>
 </html>
+
 
 
 
