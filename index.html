@@ -628,18 +628,20 @@
     }
   }
 
-  let processedIdx = -1;
-  async function toggleVoice() {
+  function toggleVoice() {
     const badge = document.getElementById('voiceBadge');
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SR) { alert('Usa el cuadro de respaldo con el microfono de tu teclado Samsung.'); return; }
+    if (!SR) {
+      alert('Usa el cuadro de abajo con el microfono de tu teclado Samsung.');
+      return;
+    }
     if (isListening) {
       isListening = false;
-      try { if (recognition) recognition.stop(); } catch (e) {}
-      badge.innerText = 'Voz: Apagada'; badge.className = 'badge'; return;
+      try { if (recognition) recognition.abort(); } catch (e) {}
+      badge.innerText = 'Voz: Apagada';
+      badge.className = 'badge';
+      return;
     }
-    try { await navigator.mediaDevices.getUserMedia({ audio: true }); }
-    catch (e) { badge.innerText = 'Micro Denegado'; badge.className = 'badge error'; return; }
 
     keepAwake();
     isListening = true;
@@ -648,32 +650,55 @@
 
   function startSpeechLoop(SR, badge) {
     if (!isListening) return;
-    processedIdx = -1;
-    recognition = new SR();
-    recognition.lang = 'es-ES';
-    recognition.continuous = true;
-    recognition.interimResults = true;
+    try {
+      recognition = new SR();
+      recognition.lang = 'es-ES';
+      recognition.continuous = false;
+      recognition.interimResults = true;
+      recognition.maxAlternatives = 3;
 
-    recognition.onstart = () => { badge.innerText = 'Escuchando...'; badge.className = 'badge listening'; };
-    recognition.onresult = (ev) => {
-      for (let i = ev.resultIndex; i < ev.results.length; i++) {
-        if (i <= processedIdx) continue;
-        const txt = ev.results[i].transcript;
-        badge.innerText = 'Oido: ' + txt.slice(-15);
-        const matched = matchVoiceWord(txt);
-        if (matched) {
-          processedIdx = i;
-          addMov(matched, 'Voz');
-          break;
+      recognition.onstart = () => {
+        badge.innerText = 'Escuchando...';
+        badge.className = 'badge listening';
+      };
+
+      recognition.onresult = (ev) => {
+        for (let i = ev.resultIndex; i < ev.results.length; i++) {
+          for (let a = 0; a < ev.results[i].length; a++) {
+            const txt = ev.results[i][a].transcript;
+            badge.innerText = 'Oido: ' + txt.slice(-15);
+            const matched = matchVoiceWord(txt);
+            if (matched) {
+              addMov(matched, 'Voz');
+              try { recognition.abort(); } catch (e) {}
+              return;
+            }
+          }
         }
-      }
-    };
-    recognition.onend = () => { if (isListening) setTimeout(() => startSpeechLoop(SR, badge), 400); };
-    try { recognition.start(); } catch (e) {}
-  }
+      };
 
+      recognition.onerror = (e) => {
+        if (e.error === 'not-allowed') {
+          isListening = false;
+          badge.innerText = 'Permiso Denegado';
+          badge.className = 'badge error';
+        }
+      };
+
+      recognition.onend = () => {
+        if (isListening) {
+          setTimeout(() => startSpeechLoop(SR, badge), 350);
+        }
+      };
+
+      recognition.start();
+    } catch (err) {
+      if (isListening) setTimeout(() => startSpeechLoop(SR, badge), 1000);
+    }
+  }
   setInterval(updateUI, 1000);
   updateUI();
 </script>
 </body>
 </html>
+
