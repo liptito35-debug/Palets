@@ -122,6 +122,7 @@
   const DEAD_TIME_SEC = 240; // Tiempos muertos normales <= 4 min no penalizan
 
   let shiftStart = localStorage.getItem('v6_start') || null;
+  let testMovs = [];
   let movs = JSON.parse(localStorage.getItem('v6_movs') || '[]');
   let ranges = JSON.parse(localStorage.getItem('v6_ranges') || '[]');
   let history = JSON.parse(localStorage.getItem('v6_history') || '[]');
@@ -152,6 +153,7 @@
 
   function startShift() {
     if (shiftStart) return;
+    testMovs = [];
     shiftStart = new Date().toISOString();
     localStorage.setItem('v6_start', shiftStart);
     keepAwake();
@@ -206,9 +208,23 @@
     const nowMs = Date.now();
     if (nowMs - lastTap < ANTI_BOUNCE_MS) return;
     lastTap = nowMs;
-    if (!shiftStart) startShift();
 
     flashButton(type);
+
+    if (!shiftStart) {
+      testMovs.push({
+        id: testMovs.length + 1,
+        type: type,
+        time: new Date(nowMs).toTimeString().slice(0, 8),
+        netSec: 60,
+        cleanSec: 60,
+        src: (src || 'Toque') + ' [PRUEBA]'
+      });
+      beep(950, 0.18);
+      if (navigator.vibrate) navigator.vibrate([100, 40, 100]);
+      updateUI();
+      return;
+    }
 
     const now = new Date(nowMs);
     const prev = movs.length > 0 ? new Date(movs[movs.length - 1].ts) : new Date(shiftStart);
@@ -345,24 +361,24 @@
 
     const bStart = document.getElementById('btnStart');
     const btns = ['btnEP', 'btnRU', 'btnRK', 'btnRP', 'btnRS'];
+    btns.forEach(id => document.getElementById(id).disabled = false);
     if (shiftStart) {
       bStart.innerText = 'INICIADO ' + new Date(shiftStart).toTimeString().slice(0, 5);
       bStart.classList.add('started');
-      btns.forEach(id => document.getElementById(id).disabled = false);
     } else {
       bStart.innerText = 'INICIAR TURNO';
       bStart.classList.remove('started');
-      btns.forEach(id => document.getElementById(id).disabled = true);
     }
 
+    const activeList = shiftStart ? movs : testMovs;
     const counts = { EP: 0, RU: 0, RK: 0, RP: 0, RS: 0 };
     const cleanTimes = { EP: 0, RU: 0, RK: 0, RP: 0, RS: 0 };
-    movs.forEach(m => {
+    activeList.forEach(m => {
       counts[m.type]++;
       cleanTimes[m.type] += m.cleanSec;
     });
 
-    const total = movs.length;
+    const total = activeList.length;
     document.getElementById('totalPalets').innerText = total;
 
     const otherMins = ranges.reduce((s, r) => s + r.mins, 0);
@@ -418,7 +434,8 @@
     box.className = 'main-box';
     const refRate = total >= 3 ? pace : avgOfAvgs;
     if (!shiftStart) {
-      stLine.innerText = 'Pulsa INICIAR TURNO para empezar';
+      stLine.innerText = 'MODO PRUEBA ACTIVO (No guarda) - Pulsa INICIAR TURNO al empezar';
+      stLine.style.color = '#eab308';
     } else if (total === 0) {
       stLine.innerText = 'Esperando primer movimiento...';
     } else if (refRate >= 26.0) {
@@ -432,7 +449,8 @@
       stLine.innerText = 'RITMO BAJO - Objetivo: >= 25,50 p/h';
     }
 
-    const last = movs[movs.length - 1];
+    if (shiftStart) stLine.style.color = '';
+    const last = activeList[activeList.length - 1];
     document.getElementById('lastTime').innerText = last ? fmtSec(last.netSec) + ' (' + last.type + ')' : '--:--';
     document.getElementById('justList').innerText = ranges.length > 0
       ? ranges.map(r => r.start + '-' + r.end + ' ' + r.reason).join(', ')
@@ -441,7 +459,7 @@
     const log = document.getElementById('logBox');
     log.innerHTML = total === 0
       ? '<div style="text-align:center;color:var(--muted);">Sin movimientos hoy</div>'
-      : movs.slice().reverse().map(m =>
+      : activeList.slice().reverse().map(m =>
           '<div class="log-row"><span><strong>#' + m.id + ' [' + m.type + ']</strong> ' + m.time + ' (' + m.src + ')</span><span style="color:#38bdf8;font-weight:bold;">' + fmtSec(m.netSec) + '</span></div>'
         ).join('');
   }
@@ -632,7 +650,8 @@
     const badge = document.getElementById('voiceBadge');
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR) {
-      alert('Usa el cuadro de abajo con el microfono de tu teclado Samsung.');
+      document.getElementById('voiceTextFallback').focus();
+      badge.innerText = 'Usa micro teclado';
       return;
     }
     if (isListening) {
@@ -644,56 +663,53 @@
     }
 
     keepAwake();
-    isListening = true;
-    startSpeechLoop(SR, badge);
-  }
-
-  function startSpeechLoop(SR, badge) {
-    if (!isListening) return;
     try {
       recognition = new SR();
       recognition.lang = 'es-ES';
       recognition.continuous = false;
       recognition.interimResults = true;
-      recognition.maxAlternatives = 3;
 
       recognition.onstart = () => {
-        badge.innerText = 'Escuchando...';
+        isListening = true;
+        badge.innerText = 'Habla ahora...';
         badge.className = 'badge listening';
       };
 
       recognition.onresult = (ev) => {
         for (let i = ev.resultIndex; i < ev.results.length; i++) {
-          for (let a = 0; a < ev.results[i].length; a++) {
-            const txt = ev.results[i][a].transcript;
-            badge.innerText = 'Oido: ' + txt.slice(-15);
-            const matched = matchVoiceWord(txt);
-            if (matched) {
-              addMov(matched, 'Voz');
-              try { recognition.abort(); } catch (e) {}
-              return;
-            }
+          const txt = ev.results[i][0].transcript;
+          badge.innerText = 'Oido: ' + txt.slice(-15);
+          const matched = matchVoiceWord(txt);
+          if (matched) {
+            addMov(matched, 'Voz');
+            isListening = false;
+            try { recognition.abort(); } catch (e) {}
+            badge.innerText = 'OK: ' + matched;
+            badge.className = 'badge';
+            return;
           }
         }
       };
 
       recognition.onerror = (e) => {
-        badge.innerText = 'Aviso voz: ' + e.error;
-        if (e.error === 'service-not-allowed') {
-          isListening = false;
-          badge.className = 'badge error';
-        }
+        isListening = false;
+        badge.innerText = 'Usa micro teclado';
+        badge.className = 'badge';
+        document.getElementById('voiceTextFallback').focus();
       };
 
       recognition.onend = () => {
-        if (isListening) {
-          setTimeout(() => startSpeechLoop(SR, badge), 850);
+        isListening = false;
+        if (badge.classList.contains('listening')) {
+          badge.innerText = 'Voz: Lista';
+          badge.className = 'badge';
         }
       };
 
       recognition.start();
     } catch (err) {
-      if (isListening) setTimeout(() => startSpeechLoop(SR, badge), 1000);
+      isListening = false;
+      document.getElementById('voiceTextFallback').focus();
     }
   }
   setInterval(updateUI, 1000);
@@ -701,5 +717,7 @@
 </script>
 </body>
 </html>
+
+
 
 
