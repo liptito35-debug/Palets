@@ -271,20 +271,43 @@
 
     const counts = { EP: 0, RU: 0, RK: 0, RP: 0, RS: 0 };
     const cleanTimes = { EP: 0, RU: 0, RK: 0, RP: 0, RS: 0 };
+    let sumNetEnd = 0, sumCleanEnd = 0;
+
     movs.forEach(m => {
       counts[m.type]++;
       cleanTimes[m.type] += m.cleanSec;
+      sumNetEnd += m.netSec;
+      sumCleanEnd += m.cleanSec;
     });
 
+    const nowEnd = new Date();
+    const stDate = shiftStart ? new Date(shiftStart) : new Date(nowEnd.getTime() - 8 * 3600000);
+    const endCap = new Date(nowEnd);
+    if (nowEnd.getHours() >= 22 || (nowEnd.getHours() === 21 && nowEnd.getMinutes() >= 48)) {
+      endCap.setHours(21, 48, 0, 0);
+    }
+
+    // Tiempo real desde que pulsaste INICIAR TURNO hasta cierre (tope 21:48)
+    let connectedMs = Math.max(600000, endCap - stDate);
+
+    // Descontar descanso bocadillo/cena (20:00 a 20:30) solo si estuviste conectado en esa franja
+    const b1 = new Date(stDate); b1.setHours(20, 0, 0, 0);
+    const b2 = new Date(stDate); b2.setHours(20, 30, 0, 0);
+    const ov1 = Math.max(stDate.getTime(), b1.getTime()), ov2 = Math.min(endCap.getTime(), b2.getTime());
+    if (ov2 > ov1) connectedMs -= (ov2 - ov1);
+
+    // Descontar tramos justificados y tiempos muertos limpiados (>4 min)
     const otherMins = ranges.reduce((s, r) => s + r.mins, 0);
-    const otherHours = Number((otherMins / 60).toFixed(2));
-    const machineHours = Math.max(0, Number((8.0 - otherHours).toFixed(2)));
+    const deadHoursEnd = Math.max(0, (sumNetEnd - sumCleanEnd) / 3600);
+    const pureMachineHours = Math.max(0.3, (connectedMs / 3600000) - (otherMins / 60) - deadHoursEnd);
+
+    const machineHours = Number(Math.min(8.0, Math.max(pureMachineHours, 8.0 - (otherMins / 60))).toFixed(2));
+    const otherHours = Number(Math.max(0, 8.0 - machineHours).toFixed(2));
     const total = movs.length;
 
-    // Productividad real proyectada a 8h segun horas efectivas de maquina
-    const prodReal = machineHours > 0 ? Number((total / machineHours).toFixed(2)) : 0;
+    // Productividad real calculada exclusivamente sobre el tiempo puro conectado en maquina
+    const prodReal = total > 0 ? Number((total / pureMachineHours).toFixed(2)) : 0;
 
-    // Media sobre media de las categorias usadas
     let catRates = [];
     ['EP','RU','RK','RP','RS'].forEach(k => {
       if (counts[k] > 0 && cleanTimes[k] > 0) {
@@ -295,9 +318,9 @@
       ? Number((catRates.reduce((a, b) => a + b, 0) / catRates.length).toFixed(2))
       : prodReal;
 
-    const dObj = new Date(shiftStart || Date.now());
-    const dateStr = dObj.toISOString().slice(0, 10);
-    const motives = ranges.map(r => `${r.start}-${r.end} ${r.reason}`).join(' | ') || 'Jornada completa';
+    const dateStr = stDate.toISOString().slice(0, 10);
+    const startHM = stDate.toTimeString().slice(0, 5);
+    const motives = ranges.map(r => r.start + '-' + r.end + ' ' + r.reason).join(' | ') || ('Inicio maquina: ' + startHM);
 
     history.push({
       date: dateStr,
@@ -837,6 +860,7 @@
 </script>
 </body>
 </html>
+
 
 
 
