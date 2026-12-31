@@ -3,46 +3,51 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Contador Inteligente de Palets</title>
+<title>Contador Inteligente de Palets v8</title>
 <style>
   :root { --bg:#0f172a; --card:#1e293b; --text:#f8fafc; --muted:#94a3b8; --green:#16a34a; --yellow:#eab308; --red:#dc2626; --blue:#2563eb; }
   * { box-sizing:border-box; font-family:system-ui,-apple-system,sans-serif; user-select:none; -webkit-user-select:none; }
   body { margin:0; padding:10px; background:var(--bg); color:var(--text); display:flex; flex-direction:column; gap:8px; min-height:100vh; }
   .top-bar { display:flex; justify-content:space-between; align-items:center; background:var(--card); padding:8px 12px; border-radius:10px; }
   .date-str { font-size:0.78rem; color:#38bdf8; font-weight:700; }
-  .badge { padding:4px 9px; border-radius:16px; font-size:0.73rem; font-weight:bold; background:#334155; max-width:55%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .badge { padding:4px 9px; border-radius:16px; font-size:0.73rem; font-weight:bold; background:#334155; max-width:56%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .badge.listening { background:var(--green); } .badge.error { background:var(--red); }
   .tabs { display:grid; grid-template-columns:1fr 1fr 1fr; gap:5px; }
-  .tab-btn { background:#1e293b; color:var(--muted); border:1px solid #334155; padding:9px; border-radius:10px; font-weight:700; font-size:0.82rem; }
+  .tab-btn { background:#1e293b; color:var(--muted); border:1px solid #334155; padding:9px; border-radius:10px; font-weight:700; font-size:0.8rem; }
   .tab-btn.active { background:var(--blue); color:#fff; border-color:var(--blue); }
-  .shift-btns { display:grid; grid-template-columns:1fr 1fr 1fr; gap:5px; }
+  .shift-btns { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
   .btn-start { background:#16a34a; color:#fff; border:none; border-radius:10px; padding:11px; font-weight:800; font-size:0.85rem; }
   .btn-start.started { background:#1e293b; border:1px solid #16a34a; color:#4ade80; }
   .btn-end { background:#b91c1c; color:#fff; border:none; border-radius:10px; padding:11px; font-weight:800; font-size:0.85rem; }
   .main-box { background:var(--card); border-radius:14px; padding:10px; text-align:center; border:4px solid #334155; transition:border-color 0.3s; }
   .main-box.ok { border-color:var(--green); } .main-box.warn { border-color:var(--yellow); } .main-box.bad { border-color:var(--red); }
-  .big-num { font-size:3.6rem; font-weight:900; line-height:1; }
-  .sub-num { font-size:0.79rem; color:var(--muted); margin-top:3px; }
-  .status-line { font-size:0.85rem; font-weight:700; margin-top:4px; }
+  .big-num { font-size:3.5rem; font-weight:900; line-height:1; }
+  .sub-num { font-size:0.78rem; color:var(--muted); margin-top:3px; }
+  .status-line { font-size:0.84rem; font-weight:700; margin-top:4px; }
+  .pending-banner {
+    background:#eab308; color:#0f172a; font-weight:900; font-size:0.88rem;
+    padding:7px; border-radius:10px; text-align:center; display:none;
+  }
+  .pending-banner.active { display:block; }
   .mov-grid { display:grid; grid-template-columns:1fr 1fr; gap:7px; }
   .mov-btn {
     border:none; border-radius:13px; padding:12px 6px; color:#fff; font-weight:800;
     display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px;
     box-shadow:0 3px 8px rgba(0,0,0,0.3); transition:transform 0.12s;
   }
-  .mov-btn:active, .mov-btn.voice-hit { transform:scale(0.95); outline:4px solid #fff; filter:brightness(1.25); }
-  .mov-btn:disabled { opacity:0.45; }
-  .mov-btn span { font-size:0.98rem; } .mov-btn small { font-size:0.69rem; font-weight:600; opacity:0.92; }
+  .mov-btn.selected-mov { outline:4px solid #eab308; box-shadow:0 0 15px rgba(234,179,8,0.6); }
+  .mov-btn.voice-hit { transform:scale(0.95); outline:4px solid #fff; filter:brightness(1.3); }
+  .mov-btn span { font-size:0.96rem; } .mov-btn small { font-size:0.68rem; font-weight:600; opacity:0.92; }
   .ep { background:#2563eb; } .ru { background:#0284c7; } .rk { background:#d97706; } .rp { background:#7c3aed; } .rs { background:#0d9488; grid-column:span 2; }
   .voice-fallback {
     width:100%; background:#1e293b; color:#4ade80; border:1px dashed #0d9488; border-radius:9px;
-    padding:9px; font-size:0.83rem; text-align:center; outline:none; user-select:text; -webkit-user-select:text;
+    padding:9px; font-size:0.82rem; text-align:center; outline:none; user-select:text; -webkit-user-select:text;
   }
-  .stats-grid { display:grid; grid-template-columns:1fr 1fr 1fr; gap:5px; }
+  .stats-grid { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
   .stat { background:var(--card); padding:8px; border-radius:10px; }
-  .stat label { font-size:0.64rem; color:var(--muted); text-transform:uppercase; display:block; }
+  .stat label { font-size:0.63rem; color:var(--muted); text-transform:uppercase; display:block; }
   .stat strong { font-size:0.9rem; }
-  .controls { display:grid; grid-template-columns:1fr 1fr 1fr; gap:5px; }
+  .controls { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
   .btn-sec { background:#334155; color:#fff; border:none; border-radius:9px; padding:10px; font-size:0.79rem; font-weight:600; }
   .log-box { background:var(--card); border-radius:10px; padding:8px; max-height:130px; overflow-y:auto; font-size:0.76rem; }
   .log-row { display:flex; justify-content:space-between; padding:4px 0; border-bottom:1px solid #334155; }
@@ -56,7 +61,7 @@
       <div class="date-str" id="dateDisplay">Cargando fecha...</div>
       <strong id="clock">--:--:--</strong> <small id="breakTag" style="color:#eab308;font-weight:bold;"></small>
     </div>
-    <span id="voiceBadge" class="badge">Voz: Apagada</span>
+    <span id="voiceBadge" class="badge">Voz: Lista App</span>
   </div>
 
   <div class="tabs">
@@ -68,49 +73,50 @@
   <div id="viewDay" style="display:flex;flex-direction:column;gap:8px;">
     <div class="shift-btns">
       <button id="btnStart" class="btn-start" onclick="startShift()">INICIAR TURNO</button>
-      <button id="btnEnd" class="btn-end" onclick="endShift()">FINALIZAR JORNADA</button>
+      <button id="btnEnd" class="btn-end" onclick="endShift(false)">FINALIZAR JORNADA</button>
     </div>
 
+    <div id="pendingBanner" class="pending-banner">EN CURSO: EP - Di "LISTO" al ubicar el palet</div>
+
     <div id="mainBox" class="main-box">
-      <div class="sub-num">PALETS TOTALES MOVIDOS (OBJ: 204 min / 208 opt)</div>
+      <div class="sub-num">PALETS MOVIDOS | PROD. CORREGIDA CAPATAZ</div>
       <div class="big-num" id="totalPalets">0</div>
       <div class="sub-num" id="rawCountLine">Maquina Real: 0h 00m | Equiv. 8h: 0 palets</div>
-      <div class="status-line" id="statusLine">Pulsa INICIAR TURNO para empezar</div>
+      <div class="status-line" id="statusLine">MODO PRUEBA ACTIVO - Di "Iniciar turno" al empezar</div>
     </div>
 
     <div class="mov-grid">
-      <button class="mov-btn ep" id="btnEP" onclick="addMov('EP','Toque')" disabled>
-        <span>EP - Entrada (<b id="cntEP">0</b>)</span><small id="statEP">-- p/h | Di "Entrada"</small>
+      <button class="mov-btn ep" id="btnEP" onclick="selectOrConfirmTouch('EP')">
+        <span>EP - Entrada (<b id="cntEP">0</b>)</span><small id="statEP">Di "Entrada" o "Uno"</small>
       </button>
-      <button class="mov-btn ru" id="btnRU" onclick="addMov('RU','Toque')" disabled>
-        <span>RU - Reubic (<b id="cntRU">0</b>)</span><small id="statRU">-- p/h | Di "Cambio"</small>
+      <button class="mov-btn ru" id="btnRU" onclick="selectOrConfirmTouch('RU')">
+        <span>RU - Reubic (<b id="cntRU">0</b>)</span><small id="statRU">Di "Reubicacion" o "Dos"</small>
       </button>
-      <button class="mov-btn rk" id="btnRK" onclick="addMov('RK','Toque')" disabled>
-        <span>RK - Dinamica (<b id="cntRK">0</b>)</span><small id="statRK">-- p/h | Di "Dinamica"</small>
+      <button class="mov-btn rk" id="btnRK" onclick="selectOrConfirmTouch('RK')">
+        <span>RK - Dinamica (<b id="cntRK">0</b>)</span><small id="statRK">Di "Dinamica" o "Tres"</small>
       </button>
-      <button class="mov-btn rp" id="btnRP" onclick="addMov('RP','Toque')" disabled>
-        <span>RP - Reposic (<b id="cntRP">0</b>)</span><small id="statRP">-- p/h | Di "Reposicion"</small>
+      <button class="mov-btn rp" id="btnRP" onclick="selectOrConfirmTouch('RP')">
+        <span>RP - Reposic (<b id="cntRP">0</b>)</span><small id="statRP">Di "Reposicion" o "Cuatro"</small>
       </button>
-      <button class="mov-btn rs" id="btnRS" onclick="addMov('RS','Toque')" disabled>
-        <span>RS - Semipalet (<b id="cntRS">0</b>)</span><small id="statRS">-- p/h | Di "Semipalet"</small>
+      <button class="mov-btn rs" id="btnRS" onclick="selectOrConfirmTouch('RS')">
+        <span>RS - Semipalet (<b id="cntRS">0</b>)</span><small id="statRS">Di "Semipalet" o "Cinco"</small>
       </button>
     </div>
 
-    <input type="text" id="voiceTextFallback" class="voice-fallback" placeholder="Micro teclado Samsung: dicta Entrada, Cambio, Dinamica, Reposicion o Semipalet" oninput="checkFallbackText(this)">
+    <input type="text" id="voiceTextFallback" class="voice-fallback" placeholder="Dictado rapido: Entrada/Uno -> Listo" oninput="checkFallbackText(this)">
 
     <div class="stats-grid">
-      <div class="stat"><label>Ritmo Real Maquina</label><strong id="prodPace">0,00 p/h</strong></div>
-      <div class="stat"><label>Media sobre Media (5 Tipos)</label><strong id="avgOfAvgs">0,00 p/h</strong></div>
+      <div class="stat"><label>Prod. Corregida (Capataz)</label><strong id="prodPace">0,00 p/h</strong></div>
+      <div class="stat"><label>Minutos Muertos Limpiados</label><strong id="avgOfAvgs">0 min limpios</strong></div>
       <div class="stat"><label>Ultimo Movimiento</label><strong id="lastTime">--:--</strong></div>
       <div class="stat"><label>Tramos / Motivos Hoy</label><strong id="justList">Ninguno</strong></div>
     </div>
 
     <div class="controls">
-      <button class="btn-sec" style="background:#0d9488;" id="btnVoice" onclick="toggleVoice()">Activar Voz</button>
       <button class="btn-sec" style="background:#d97706;" onclick="addTimeRange()">+ Tramo (Ej: Fruta)</button>
-      <button class="btn-sec" onclick="undoLast()">Deshacer Ultimo</button>
+      <button class="btn-sec" onclick="undoLast(false)">Deshacer Ultimo</button>
       <button class="btn-sec" style="background:#4f46e5;" onclick="backupDB()">Guardar Copia (BD)</button>
-      <button class="btn-sec" style="background:#7f1d1d;grid-column:span 2;" onclick="clearCurrentDay()">Reiniciar Turno Actual</button>
+      <button class="btn-sec" style="background:#7f1d1d;" onclick="clearCurrentDay(false)">Reiniciar Turno</button>
     </div>
 
     <div class="log-box" id="logBox"><div style="text-align:center;color:var(--muted);">Sin movimientos hoy</div></div>
@@ -120,15 +126,18 @@
   <div id="viewMonth" class="hidden"></div>
   <input type="file" id="restoreFile" accept=".json" class="hidden" onchange="restoreDB(this)">
 <script>
-  const ANTI_BOUNCE_MS = 1800;
-  const DEAD_TIME_SEC = 240; // Tiempos muertos normales <= 4 min no penalizan
+  const ANTI_BOUNCE_MS = 1600;
+  const DEAD_TIME_SEC = 240;
 
   let shiftStart = localStorage.getItem('v6_start') || null;
-  let testMovs = [];
   let movs = JSON.parse(localStorage.getItem('v6_movs') || '[]');
   let ranges = JSON.parse(localStorage.getItem('v6_ranges') || '[]');
   let history = JSON.parse(localStorage.getItem('v6_history') || '[]');
-  let recognition = null, isListening = false, wakeLock = null, lastTap = 0;
+  let testMovs = [];
+
+  let pendingType = localStorage.getItem('v8_pending_type') || null;
+  let pendingStartTs = localStorage.getItem('v8_pending_ts') || null;
+  let lastTap = 0;
 
   function beep(f, d) {
     try {
@@ -139,10 +148,6 @@
       g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + (d || 0.16));
       o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime + (d || 0.16));
     } catch (e) {}
-  }
-
-  async function keepAwake() {
-    try { if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {}
   }
 
   function switchTab(t) {
@@ -161,9 +166,34 @@
     testMovs = [];
     shiftStart = new Date().toISOString();
     localStorage.setItem('v6_start', shiftStart);
-    keepAwake();
     beep(1100, 0.25);
     updateUI();
+  }
+
+  function preselectMov(type) {
+    pendingType = type;
+    pendingStartTs = new Date().toISOString();
+    localStorage.setItem('v8_pending_type', pendingType);
+    localStorage.setItem('v8_pending_ts', pendingStartTs);
+    beep(620, 0.12);
+    if (navigator.vibrate) navigator.vibrate(60);
+    updateUI();
+  }
+
+  function confirmPendingMov(src) {
+    if (!pendingType) {
+      beep(350, 0.2);
+      return;
+    }
+    addMov(pendingType, src || 'VozListo');
+  }
+
+  function selectOrConfirmTouch(type) {
+    if (pendingType === type) {
+      addMov(type, 'Toque');
+    } else {
+      preselectMov(type);
+    }
   }
 
   function flashButton(type) {
@@ -171,6 +201,66 @@
     if (!btn) return;
     btn.classList.add('voice-hit');
     setTimeout(() => btn.classList.remove('voice-hit'), 450);
+  }
+
+  function addMov(type, src) {
+    const nowMs = Date.now();
+    if (nowMs - lastTap < ANTI_BOUNCE_MS) return;
+    lastTap = nowMs;
+
+    flashButton(type);
+
+    const now = new Date(nowMs);
+    const startRef = pendingStartTs
+      ? new Date(pendingStartTs)
+      : (movs.length > 0 ? new Date(movs[movs.length - 1].ts) : new Date(shiftStart || nowMs));
+
+    let rawSec = Math.max(1, Math.round((now - startRef) / 1000));
+
+    let breakSec = 0;
+    const b1 = new Date(now); b1.setHours(20, 0, 0, 0);
+    const b2 = new Date(now); b2.setHours(20, 30, 0, 0);
+    const ov1 = Math.max(startRef.getTime(), b1.getTime()), ov2 = Math.min(now.getTime(), b2.getTime());
+    if (ov2 > ov1) breakSec = Math.round((ov2 - ov1) / 1000);
+
+    const netSec = Math.max(1, rawSec - breakSec);
+    const cleanSec = netSec > DEAD_TIME_SEC ? DEAD_TIME_SEC : netSec;
+
+    // Reinicia el cronometro para el siguiente palet de la misma categoria si repite
+    pendingType = type;
+    pendingStartTs = now.toISOString();
+    localStorage.setItem('v8_pending_type', pendingType);
+    localStorage.setItem('v8_pending_ts', pendingStartTs);
+
+    if (!shiftStart) {
+      testMovs.push({
+        id: testMovs.length + 1,
+        type: type,
+        time: now.toTimeString().slice(0, 8),
+        netSec: netSec,
+        cleanSec: cleanSec,
+        src: (src || 'Toque') + ' [PRUEBA]'
+      });
+      beep(980, 0.18);
+      if (navigator.vibrate) navigator.vibrate([100, 40, 100]);
+      updateUI();
+      return;
+    }
+
+    movs.push({
+      id: movs.length + 1,
+      type: type,
+      ts: now.toISOString(),
+      time: now.toTimeString().slice(0, 8),
+      netSec: netSec,
+      cleanSec: cleanSec,
+      src: src || 'Toque'
+    });
+
+    localStorage.setItem('v6_movs', JSON.stringify(movs));
+    beep(980, 0.18);
+    if (navigator.vibrate) navigator.vibrate([100, 40, 100]);
+    updateUI();
   }
 
   function parseHM(hmStr) {
@@ -192,82 +282,20 @@
 
     const m1 = parseHM(sStr), m2 = parseHM(eStr);
     if (m1 === null || m2 === null || m2 <= m1) {
-      alert('Horas no validas. Usa formato HH:MM (ej. 14:00 y 17:37).');
+      alert('Horas no validas. Usa formato HH:MM.');
       return;
     }
-
-    const mins = m2 - m1;
-    ranges.push({
-      start: sStr,
-      end: eStr,
-      startMin: m1,
-      endMin: m2,
-      mins: mins,
-      reason: reason.trim()
-    });
+    ranges.push({ start: sStr, end: eStr, startMin: m1, endMin: m2, mins: m2 - m1, reason: reason.trim() });
     localStorage.setItem('v6_ranges', JSON.stringify(ranges));
     updateUI();
   }
 
-  function addMov(type, src) {
-    const nowMs = Date.now();
-    if (nowMs - lastTap < ANTI_BOUNCE_MS) return;
-    lastTap = nowMs;
-
-    flashButton(type);
-
-    if (!shiftStart) {
-      testMovs.push({
-        id: testMovs.length + 1,
-        type: type,
-        time: new Date(nowMs).toTimeString().slice(0, 8),
-        netSec: 60,
-        cleanSec: 60,
-        src: (src || 'Toque') + ' [PRUEBA]'
-      });
-      beep(950, 0.18);
-      if (navigator.vibrate) navigator.vibrate([100, 40, 100]);
-      updateUI();
-      return;
-    }
-
-    const now = new Date(nowMs);
-    const prev = movs.length > 0 ? new Date(movs[movs.length - 1].ts) : new Date(shiftStart);
-    let rawSec = Math.round((now - prev) / 1000);
-
-    // Descuento descanso + margen (20:00 a 20:30)
-    let breakSec = 0;
-    const b1 = new Date(now); b1.setHours(20, 0, 0, 0);
-    const b2 = new Date(now); b2.setHours(20, 30, 0, 0);
-    const ov1 = Math.max(prev.getTime(), b1.getTime()), ov2 = Math.min(now.getTime(), b2.getTime());
-    if (ov2 > ov1) breakSec = Math.round((ov2 - ov1) / 1000);
-
-    let netSec = Math.max(1, rawSec - breakSec);
-    // Si hay espera normal (>4m), se limpia el exceso para calcular la media limpia de maniobra
-    const cleanSec = netSec > DEAD_TIME_SEC ? DEAD_TIME_SEC : netSec;
-
-    movs.push({
-      id: movs.length + 1,
-      type: type,
-      ts: now.toISOString(),
-      time: now.toTimeString().slice(0, 8),
-      netSec: netSec,
-      cleanSec: cleanSec,
-      src: src || 'Toque'
-    });
-
-    localStorage.setItem('v6_movs', JSON.stringify(movs));
-    beep(950, 0.18);
-    if (navigator.vibrate) navigator.vibrate([100, 40, 100]);
-    updateUI();
-  }
-
-  function endShift() {
+  function endShift(byVoice) {
     if (movs.length === 0 && ranges.length === 0) {
-      alert('No hay movimientos ni tramos registrados hoy.');
+      if (!byVoice) alert('No hay movimientos ni tramos registrados hoy.');
       return;
     }
-    if (!confirm('Finalizar jornada y guardar en la Hoja de Incentivos?')) return;
+    if (!byVoice && !confirm('Finalizar jornada y guardar en la Hoja de Incentivos?')) return;
 
     const counts = { EP: 0, RU: 0, RK: 0, RP: 0, RS: 0 };
     const cleanTimes = { EP: 0, RU: 0, RK: 0, RP: 0, RS: 0 };
@@ -287,16 +315,12 @@
       endCap.setHours(21, 48, 0, 0);
     }
 
-    // Tiempo real desde que pulsaste INICIAR TURNO hasta cierre (tope 21:48)
     let connectedMs = Math.max(600000, endCap - stDate);
-
-    // Descontar descanso bocadillo/cena (20:00 a 20:30) solo si estuviste conectado en esa franja
     const b1 = new Date(stDate); b1.setHours(20, 0, 0, 0);
     const b2 = new Date(stDate); b2.setHours(20, 30, 0, 0);
     const ov1 = Math.max(stDate.getTime(), b1.getTime()), ov2 = Math.min(endCap.getTime(), b2.getTime());
     if (ov2 > ov1) connectedMs -= (ov2 - ov1);
 
-    // Descontar tramos justificados y tiempos muertos limpiados (>4 min)
     const otherMins = ranges.reduce((s, r) => s + r.mins, 0);
     const deadHoursEnd = Math.max(0, (sumNetEnd - sumCleanEnd) / 3600);
     const pureMachineHours = Math.max(0.3, (connectedMs / 3600000) - (otherMins / 60) - deadHoursEnd);
@@ -304,15 +328,11 @@
     const machineHours = Number(Math.min(8.0, Math.max(pureMachineHours, 8.0 - (otherMins / 60))).toFixed(2));
     const otherHours = Number(Math.max(0, 8.0 - machineHours).toFixed(2));
     const total = movs.length;
-
-    // Productividad real calculada exclusivamente sobre el tiempo puro conectado en maquina
     const prodReal = total > 0 ? Number((total / pureMachineHours).toFixed(2)) : 0;
 
     let catRates = [];
     ['EP','RU','RK','RP','RS'].forEach(k => {
-      if (counts[k] > 0 && cleanTimes[k] > 0) {
-        catRates.push(counts[k] / (cleanTimes[k] / 3600));
-      }
+      if (counts[k] > 0 && cleanTimes[k] > 0) catRates.push(counts[k] / (cleanTimes[k] / 3600));
     });
     const avgOfAvgs = catRates.length > 0
       ? Number((catRates.reduce((a, b) => a + b, 0) / catRates.length).toFixed(2))
@@ -339,31 +359,39 @@
     });
 
     localStorage.setItem('v6_history', JSON.stringify(history));
-    movs = []; ranges = []; shiftStart = null;
+    movs = []; ranges = []; shiftStart = null; pendingType = null; pendingStartTs = null;
     localStorage.removeItem('v6_movs');
     localStorage.removeItem('v6_ranges');
     localStorage.removeItem('v6_start');
+    localStorage.removeItem('v8_pending_type');
+    localStorage.removeItem('v8_pending_ts');
     beep(600, 0.3);
     updateUI();
     switchTab('month');
   }
-  function undoLast() {
-    if (movs.length === 0) return;
-    if (confirm('Borrar el ultimo movimiento registrado?')) {
+  function undoLast(byVoice) {
+    if (shiftStart) {
+      if (movs.length === 0) return;
+      if (!byVoice && !confirm('Borrar el ultimo movimiento registrado?')) return;
       movs.pop();
       localStorage.setItem('v6_movs', JSON.stringify(movs));
-      updateUI();
+    } else {
+      if (testMovs.length === 0) return;
+      testMovs.pop();
     }
+    beep(420, 0.15);
+    updateUI();
   }
 
-  function clearCurrentDay() {
-    if (confirm('Reiniciar el turno actual sin guardarlo?')) {
-      movs = []; ranges = []; shiftStart = null;
-      localStorage.removeItem('v6_movs');
-      localStorage.removeItem('v6_ranges');
-      localStorage.removeItem('v6_start');
-      updateUI();
-    }
+  function clearCurrentDay(byVoice) {
+    if (!byVoice && !confirm('Reiniciar el turno actual sin guardarlo?')) return;
+    movs = []; testMovs = []; ranges = []; shiftStart = null; pendingType = null; pendingStartTs = null;
+    localStorage.removeItem('v6_movs');
+    localStorage.removeItem('v6_ranges');
+    localStorage.removeItem('v6_start');
+    localStorage.removeItem('v8_pending_type');
+    localStorage.removeItem('v8_pending_ts');
+    updateUI();
   }
 
   function fmtSec(s) {
@@ -389,8 +417,6 @@
     else document.getElementById('breakTag').innerText = '';
 
     const bStart = document.getElementById('btnStart');
-    const btns = ['btnEP', 'btnRU', 'btnRK', 'btnRP', 'btnRS'];
-    btns.forEach(id => document.getElementById(id).disabled = false);
     if (shiftStart) {
       bStart.innerText = 'INICIADO ' + new Date(shiftStart).toTimeString().slice(0, 5);
       bStart.classList.add('started');
@@ -399,42 +425,57 @@
       bStart.classList.remove('started');
     }
 
+    const names = { EP: 'EP (Entrada)', RU: 'RU (Reubicacion)', RK: 'RK (Dinamica)', RP: 'RP (Reposicion)', RS: 'RS (Semipalet)' };
+    ['EP','RU','RK','RP','RS'].forEach(k => {
+      document.getElementById('btn' + k).classList.toggle('selected-mov', pendingType === k);
+    });
+
+    const banner = document.getElementById('pendingBanner');
+    if (pendingType) {
+      banner.classList.add('active');
+      const secCurso = pendingStartTs ? Math.max(0, Math.round((now - new Date(pendingStartTs)) / 1000)) : 0;
+      banner.innerText = 'MARCADO: ' + names[pendingType] + ' (' + fmtSec(secCurso) + ') -> Di "LISTO"';
+    } else {
+      banner.classList.remove('active');
+    }
+
     const activeList = shiftStart ? movs : testMovs;
     const counts = { EP: 0, RU: 0, RK: 0, RP: 0, RS: 0 };
     const cleanTimes = { EP: 0, RU: 0, RK: 0, RP: 0, RS: 0 };
+    let sumNetSec = 0, sumCleanSec = 0;
+
     activeList.forEach(m => {
       counts[m.type]++;
       cleanTimes[m.type] += m.cleanSec;
+      sumNetSec += m.netSec;
+      sumCleanSec += m.cleanSec;
     });
 
     const total = activeList.length;
     document.getElementById('totalPalets').innerText = total;
 
     const otherMins = ranges.reduce((s, r) => s + r.mins, 0);
-    const machineMinsFull = Math.max(0, 480 - otherMins); // Base 8h = 480m
+    const machineMinsFull = Math.max(0, 480 - otherMins);
     const equiv8h = machineMinsFull > 0 ? Math.round((total / (machineMinsFull / 60)) * 8) : 0;
     document.getElementById('rawCountLine').innerText = 'Maquina: ' + fmtMinToHM(machineMinsFull) + ' | Equiv. 8h: ' + equiv8h + ' palets';
 
-    let catRates = [];
     ['EP','RU','RK','RP','RS'].forEach(k => {
       document.getElementById('cnt' + k).innerText = counts[k];
-      const word = k === 'EP' ? 'Entrada' : (k === 'RU' ? 'Cambio' : (k === 'RK' ? 'Dinamica' : (k === 'RP' ? 'Reposicion' : 'Semipalet')));
+      const word = k === 'EP' ? 'Entrada / Uno' : (k === 'RU' ? 'Reubicacion / Dos' : (k === 'RK' ? 'Dinamica / Tres' : (k === 'RP' ? 'Reposicion / Cuatro' : 'Semipalet / Cinco')));
       if (counts[k] > 0 && cleanTimes[k] > 0) {
         const rate = counts[k] / (cleanTimes[k] / 3600);
-        catRates.push(rate);
         const avgS = Math.round(cleanTimes[k] / counts[k]);
         document.getElementById('stat' + k).innerText = rate.toFixed(1).replace('.', ',') + ' p/h (' + fmtSec(avgS) + ')';
       } else {
-        document.getElementById('stat' + k).innerText = '-- p/h | Di "' + word + '"';
+        document.getElementById('stat' + k).innerText = 'Di "' + word + '"';
       }
     });
 
-    const avgOfAvgs = catRates.length > 0 ? (catRates.reduce((a, b) => a + b, 0) / catRates.length) : 0;
-    document.getElementById('avgOfAvgs').innerText = avgOfAvgs.toFixed(2).replace('.', ',') + ' p/h';
+    const deadSecCleaned = Math.max(0, sumNetSec - sumCleanSec);
+    document.getElementById('avgOfAvgs').innerText = Math.round(deadSecCleaned / 60) + ' min limpios';
 
-    // Ritmo real transcurrido (topado a 21:48 y descontando pausa 20:00-20:30 y tramos justificados)
     let pace = 0;
-    if (shiftStart) {
+    if (shiftStart && total > 0) {
       const stDate = new Date(shiftStart);
       const endCap = new Date(now);
       if (now.getHours() >= 22 || (now.getHours() === 21 && now.getMinutes() >= 48)) {
@@ -445,40 +486,40 @@
       const b2 = new Date(now); b2.setHours(20, 30, 0, 0);
       const ov1 = Math.max(stDate.getTime(), b1.getTime()), ov2 = Math.min(endCap.getTime(), b2.getTime());
       if (ov2 > ov1) activeMs -= (ov2 - ov1);
-      // Descontar tramos justificados que caigan dentro del tiempo transcurrido
       const stMin = stDate.getHours() * 60 + stDate.getMinutes();
       const enMin = endCap.getHours() * 60 + endCap.getMinutes();
       ranges.forEach(r => {
         const ro1 = Math.max(stMin, r.startMin), ro2 = Math.min(enMin, r.endMin);
         if (ro2 > ro1) activeMs -= (ro2 - ro1) * 60000;
       });
-      const effHours = Math.max(1 / 60, activeMs / 3600000);
-      const targetEffHours = Math.max(0.5, 7.30 - (otherMins / 60));
-      pace = (total / effHours) * (targetEffHours / Math.max(0.5, 8.0 - (otherMins / 60)));
+      activeMs = Math.max(60000, activeMs - (deadSecCleaned * 1000));
+      pace = total / (activeMs / 3600000);
     }
     document.getElementById('prodPace').innerText = pace.toFixed(2).replace('.', ',') + ' p/h';
 
     const box = document.getElementById('mainBox');
     const stLine = document.getElementById('statusLine');
     box.className = 'main-box';
-    const refRate = total >= 3 ? pace : avgOfAvgs;
     if (!shiftStart) {
-      stLine.innerText = 'MODO PRUEBA ACTIVO (No guarda) - Pulsa INICIAR TURNO al empezar';
       stLine.style.color = '#eab308';
+      stLine.innerText = 'MODO PRUEBA ACTIVO - Di "Iniciar turno" al empezar';
     } else if (total === 0) {
-      stLine.innerText = 'Esperando primer movimiento...';
-    } else if (refRate >= 26.0) {
+      stLine.style.color = '';
+      stLine.innerText = 'Turno iniciado - Di movimiento + "Listo"';
+    } else if (pace >= 26.0) {
+      stLine.style.color = '';
       box.classList.add('ok');
       stLine.innerText = 'OBJETIVO OK (' + equiv8h + ' palets equiv. 8h)';
-    } else if (refRate >= 25.5) {
+    } else if (pace >= 25.5) {
+      stLine.style.color = '';
       box.classList.add('warn');
       stLine.innerText = 'REDONDEO OK (' + equiv8h + ' palets equiv. 8h)';
     } else {
+      stLine.style.color = '';
       box.classList.add('bad');
       stLine.innerText = 'RITMO BAJO - Objetivo: >= 25,50 p/h';
     }
 
-    if (shiftStart) stLine.style.color = '';
     const last = activeList[activeList.length - 1];
     document.getElementById('lastTime').innerText = last ? fmtSec(last.netSec) + ' (' + last.type + ')' : '--:--';
     document.getElementById('justList').innerText = ranges.length > 0
@@ -492,45 +533,6 @@
           '<div class="log-row"><span><strong>#' + m.id + ' [' + m.type + ']</strong> ' + m.time + ' (' + m.src + ')</span><span style="color:#38bdf8;font-weight:bold;">' + fmtSec(m.netSec) + '</span></div>'
         ).join('');
   }
-  function addFullOtherDay(kind) {
-    const defDate = new Date().toISOString().slice(0, 10);
-    const dateStr = prompt('Fecha del registro (AAAA-MM-DD):', defDate);
-    if (!dateStr || dateStr.length !== 10) return;
-
-    if (kind === 'FRUTA') {
-      const motive = prompt('Motivo (ej. Fruta dia completo, Recoger palets):', 'Fruta dia completo') || 'Fruta';
-      history.push({
-        date: dateStr,
-        month: dateStr.slice(0, 7),
-        kind: 'FRUTA_DIA',
-        machineHours: 0,
-        otherHours: 8,
-        total: 0,
-        prodReal: 0,
-        avgOfAvgs: 0,
-        ok: true,
-        counts: { EP: 0, RU: 0, RK: 0, RP: 0, RS: 0 },
-        motives: motive
-      });
-    } else if (kind === 'BAJA') {
-      history.push({
-        date: dateStr,
-        month: dateStr.slice(0, 7),
-        kind: 'BAJA',
-        machineHours: 0,
-        otherHours: 0,
-        total: 0,
-        prodReal: 0,
-        avgOfAvgs: 0,
-        ok: true,
-        counts: { EP: 0, RU: 0, RK: 0, RP: 0, RS: 0 },
-        motives: 'Baja / Ausencia'
-      });
-    }
-    localStorage.setItem('v6_history', JSON.stringify(history));
-    renderMonth();
-  }
-
   let selectedSearchDate = new Date().toISOString().slice(0, 10);
 
   function changeSearchDate(newDate) {
@@ -552,9 +554,7 @@
 
     if (sorted.length > 0 && !sorted.some(x => x.date === selectedSearchDate)) {
       const todayStr = new Date().toISOString().slice(0, 10);
-      if (selectedSearchDate === todayStr) {
-        selectedSearchDate = sorted[sorted.length - 1].date;
-      }
+      if (selectedSearchDate === todayStr) selectedSearchDate = sorted[sorted.length - 1].date;
     }
 
     let html = '<div class="month-card">' +
@@ -567,9 +567,9 @@
 
     if (sorted.length > 0) {
       html += '<div style="margin-top:8px;display:flex;gap:5px;overflow-x:auto;padding-bottom:4px;">' +
-        sorted.slice().reverse().map(d => {
+        sorted.map(d => {
           const active = d.date === selectedSearchDate;
-          return '<button onclick="changeSearchDate(\'' + d.date + '\')" style="padding:5px 9px;border-radius:14px;border:none;font-size:0.72rem;font-weight:bold;white-space:nowrap;background:' + (active ? '#2563eb' : '#334155') + ';color:#fff;">' + d.date.slice(5) + '</button>';
+          return '<button onclick="changeSearchDate(\'' + d.date + '\')" style="padding:5px 9px;border-radius:14px;border:none;font-size:0.72rem;font-weight:bold;white-space:nowrap;background:' + (active ? '#2563eb' : '#334155') + ';color:#fff;">' + d.date + '</button>';
         }).join('') + '</div>';
     }
     html += '</div>';
@@ -583,11 +583,11 @@
 
     dayRecs.forEach(d => {
       if (d.kind === 'BAJA') {
-        html += '<div class="month-card" style="border-left:6px solid #64748b;"><h3>' + d.date + ' - Baja / Ausencia</h3><p style="color:var(--muted);font-size:0.85rem;">Este dia no computa horas ni altera tu media mensual.</p></div>';
+        html += '<div class="month-card" style="border-left:6px solid #64748b;"><h3>' + d.date + ' - Baja / Ausencia</h3><p style="color:var(--muted);font-size:0.85rem;">No computa horas ni altera tu media mensual.</p></div>';
         return;
       }
       if (d.kind === 'FRUTA_DIA') {
-        html += '<div class="month-card" style="border-left:6px solid #d97706;"><h3>' + d.date + ' - ' + d.motives + '</h3><p style="font-size:0.85rem;">Horas incentivadas: <strong>' + d.otherHours + 'h</strong> (No penaliza tu media de maquinista).</p></div>';
+        html += '<div class="month-card" style="border-left:6px solid #d97706;"><h3>' + d.date + ' - ' + d.motives + '</h3><p style="font-size:0.85rem;">Horas incentivadas: <strong>' + d.otherHours + 'h</strong> (No penaliza media).</p></div>';
         return;
       }
 
@@ -602,26 +602,26 @@
         '<div style="font-size:2.3rem;font-weight:900;margin:6px 0;">' + d.total + ' palets <small style="font-size:1rem;color:#38bdf8;">(' + d.prodReal.toFixed(2).replace('.', ',') + ' p/h)</small></div>' +
         '<div style="font-size:0.82rem;line-height:1.55;border-top:1px solid #334155;padding-top:6px;">' +
         '• Tiempo Maquina: <strong>' + d.machineHours + 'h</strong> | Otros/Tramos: <strong>' + d.otherHours + 'h</strong><br>' +
-        '• Media sobre Media: <strong>' + d.avgOfAvgs.toFixed(2).replace('.', ',') + ' p/h</strong><br>' +
         '• Motivos: <strong>' + d.motives + '</strong></div>' +
         '<div style="margin-top:8px;background:#0f172a;padding:8px;border-radius:8px;font-size:0.8rem;line-height:1.6;">' +
         '<strong>DESGLOSE POR MOVIMIENTO:</strong><br>' +
-        'EP (Entrada): <strong>' + c.EP + '</strong> (Med: ' + avgCat('EP') + ')<br>' +
-        'RU (Reubicacion): <strong>' + c.RU + '</strong> (Med: ' + avgCat('RU') + ')<br>' +
-        'RK (Dinamica): <strong>' + c.RK + '</strong> (Med: ' + avgCat('RK') + ')<br>' +
-        'RP (Reposicion): <strong>' + c.RP + '</strong> (Med: ' + avgCat('RP') + ')<br>' +
-        'RS (Semipalet): <strong>' + c.RS + '</strong> (Med: ' + avgCat('RS') + ')</div>';
-
-      if (d.movs && d.movs.length > 0) {
-        html += '<div style="margin-top:8px;font-size:0.75rem;max-height:140px;overflow-y:auto;background:#0f172a;padding:6px;border-radius:8px;">' +
-          '<strong>REGISTRO HORA POR HORA:</strong>' +
-          d.movs.map(m => '<div class="log-row"><span>#' + m.id + ' [' + m.type + '] ' + m.time + '</span><span>' + fmtSec(m.netSec) + '</span></div>').join('') +
-          '</div>';
-      }
-      html += '</div>';
+        'EP: <strong>' + c.EP + '</strong> (' + avgCat('EP') + ') | RU: <strong>' + c.RU + '</strong> (' + avgCat('RU') + ')<br>' +
+        'RK: <strong>' + c.RK + '</strong> (' + avgCat('RK') + ') | RP: <strong>' + c.RP + '</strong> (' + avgCat('RP') + ') | RS: <strong>' + c.RS + '</strong> (' + avgCat('RS') + ')</div></div>';
     });
-
     v.innerHTML = html;
+  }
+  function addFullOtherDay(kind) {
+    const defDate = new Date().toISOString().slice(0, 10);
+    const dateStr = prompt('Fecha del registro (AAAA-MM-DD):', defDate);
+    if (!dateStr || dateStr.length !== 10) return;
+    if (kind === 'FRUTA') {
+      const motive = prompt('Motivo (ej. Fruta dia completo, Recoger palets):', 'Fruta dia completo') || 'Fruta';
+      history.push({ date: dateStr, month: dateStr.slice(0, 7), kind: 'FRUTA_DIA', machineHours: 0, otherHours: 8, total: 0, prodReal: 0, avgOfAvgs: 0, ok: true, counts: { EP:0, RU:0, RK:0, RP:0, RS:0 }, motives: motive });
+    } else if (kind === 'BAJA') {
+      history.push({ date: dateStr, month: dateStr.slice(0, 7), kind: 'BAJA', machineHours: 0, otherHours: 0, total: 0, prodReal: 0, avgOfAvgs: 0, ok: true, counts: { EP:0, RU:0, RK:0, RP:0, RS:0 }, motives: 'Baja / Ausencia' });
+    }
+    localStorage.setItem('v6_history', JSON.stringify(history));
+    renderMonth();
   }
 
   function renderMonth() {
@@ -631,8 +631,8 @@
     const monthDays = sorted.filter(d => d.month === currentMonth);
     const list = monthDays.length > 0 ? monthDays : sorted;
 
-    let horasMaq = 0, horasOtros = 0, diasBaja = 0, totPalets = 0;
-    let sumC = { EP: 0, RU: 0, RK: 0, RP: 0, RS: 0 };
+    let horasMaq = 0, horasOtros = 0, diasBaja = 0, totPalets = 0, weightedProdSum = 0;
+    let sumC = { EP:0, RU:0, RK:0, RP:0, RS:0 };
 
     list.forEach(d => {
       if (d.kind === 'BAJA') { diasBaja++; }
@@ -640,12 +640,13 @@
         horasMaq += (d.machineHours || 0);
         horasOtros += (d.otherHours || 0);
         totPalets += (d.total || 0);
+        if (d.machineHours > 0) weightedProdSum += (d.prodReal * d.machineHours);
         ['EP','RU','RK','RP','RS'].forEach(k => { sumC[k] += (d.counts ? (d.counts[k] || 0) : 0); });
       }
     });
 
     const horasIncentivo = horasMaq + horasOtros;
-    const mediaGlobal = horasMaq > 0 ? (totPalets / horasMaq) : 0;
+    const mediaGlobal = horasMaq > 0 ? (weightedProdSum / horasMaq) : 0;
     const cumple = horasMaq > 0 && mediaGlobal >= 25.5;
     const prodNomina = cumple ? Math.max(26, Math.floor(mediaGlobal)) : Math.floor(mediaGlobal);
     const eurProd = cumple ? (horasIncentivo * 2.30) : 0;
@@ -671,13 +672,9 @@
     if (list.length === 0) {
       html += '<div class="month-card" style="text-align:center;color:var(--muted);">Aun no hay dias cerrados este mes.</div>';
     } else {
-      html += list.slice().reverse().map(d => {
-        if (d.kind === 'BAJA') {
-          return '<div class="month-card" style="border-left:5px solid #64748b;padding:8px 12px;"><strong>' + d.date + '</strong> - Baja / Ausencia (No altera media)</div>';
-        }
-        if (d.kind === 'FRUTA_DIA') {
-          return '<div class="month-card" style="border-left:5px solid #d97706;padding:8px 12px;"><strong>' + d.date + '</strong> - ' + d.motives + ' (' + d.otherHours + 'h incentivadas sin penalizar media)</div>';
-        }
+      html += list.map(d => {
+        if (d.kind === 'BAJA') return '<div class="month-card" style="border-left:5px solid #64748b;padding:8px 12px;"><strong>' + d.date + '</strong> - Baja / Ausencia</div>';
+        if (d.kind === 'FRUTA_DIA') return '<div class="month-card" style="border-left:5px solid #d97706;padding:8px 12px;"><strong>' + d.date + '</strong> - ' + d.motives + ' (' + d.otherHours + 'h)</div>';
         return '<div class="month-card" style="border-left:5px solid ' + (d.ok ? '#16a34a' : '#dc2626') + ';padding:8px 12px;">' +
           '<div style="display:flex;justify-content:space-between;font-weight:bold;"><span>' + d.date + ' (' + d.machineHours + 'h maq)</span>' +
           '<span style="color:' + (d.ok ? '#4ade80' : '#f87171') + ';">' + d.total + ' palets (' + d.prodReal.toFixed(2).replace('.', ',') + ' p/h)</span></div>' +
@@ -689,24 +686,25 @@
   function exportIncentiveSheet() {
     if (history.length === 0) { alert('No hay dias guardados para exportar.'); return; }
     const sorted = history.slice().sort((a, b) => a.date.localeCompare(b.date));
-    let csv = 'FECHA;TIPO_JORNADA;HORAS_MAQUINA;HORAS_OTROS;PALETS_TOTALES;PROD_REAL_PH;MEDIA_SOBRE_MEDIA;EP;RU;RK;RP;RS;OBJETIVO;MOTIVOS_OBSERVACIONES\n';
-    let hMaq = 0, hOtr = 0, pTot = 0, cEP = 0, cRU = 0, cRK = 0, cRP = 0, cRS = 0;
+    let csv = 'FECHA;TIPO_JORNADA;HORAS_MAQUINA;HORAS_OTROS;PALETS_TOTALES;PROD_CORREGIDA_PH;EP;RU;RK;RP;RS;OBJETIVO;MOTIVOS_OBSERVACIONES\n';
+    let hMaq = 0, hOtr = 0, pTot = 0, wProd = 0, cEP = 0, cRU = 0, cRK = 0, cRP = 0, cRS = 0;
 
     sorted.forEach(d => {
       const c = d.counts || { EP:0, RU:0, RK:0, RP:0, RS:0 };
-      csv += `${d.date};${d.kind};${d.machineHours};${d.otherHours};${d.total};${d.prodReal};${d.avgOfAvgs};${c.EP};${c.RU};${c.RK};${c.RP};${c.RS};${d.ok ? 'CUMPLE' : 'NO CUMPLE'};${d.motives}\n`;
+      csv += `${d.date};${d.kind};${d.machineHours};${d.otherHours};${d.total};${d.prodReal};${c.EP};${c.RU};${c.RK};${c.RP};${c.RS};${d.ok ? 'CUMPLE' : 'NO CUMPLE'};${d.motives}\n`;
       if (d.kind !== 'BAJA') {
         hMaq += (d.machineHours || 0); hOtr += (d.otherHours || 0); pTot += (d.total || 0);
+        if (d.machineHours > 0) wProd += (d.prodReal * d.machineHours);
         cEP += c.EP; cRU += c.RU; cRK += c.RK; cRP += c.RP; cRS += c.RS;
       }
     });
 
-    const mediaG = hMaq > 0 ? (pTot / hMaq).toFixed(2) : '0.00';
+    const mediaG = hMaq > 0 ? (wProd / hMaq).toFixed(2) : '0.00';
     const cumpleG = parseFloat(mediaG) >= 25.5;
     const hInc = hMaq + hOtr;
     const eurTotal = cumpleG ? ((hInc * 2.30) + 10.80 + 389.24).toFixed(2) : '0.00';
 
-    csv += `\nTOTAL_MES;RESUMEN;${hMaq.toFixed(2)};${hOtr.toFixed(2)};${pTot};${mediaG};-;${cEP};${cRU};${cRK};${cRP};${cRS};${cumpleG ? 'OBJETIVO_OK' : 'BAJO'};INCENTIVO_ESTIMADO: ${eurTotal} EUR\n`;
+    csv += `\nTOTAL_MES;RESUMEN;${hMaq.toFixed(2)};${hOtr.toFixed(2)};${pTot};${mediaG};${cEP};${cRU};${cRK};${cRP};${cRS};${cumpleG ? 'OBJETIVO_OK' : 'BAJO'};INCENTIVO_ESTIMADO: ${eurTotal} EUR\n`;
 
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const a = document.createElement('a');
@@ -716,7 +714,7 @@
   }
 
   function backupDB() {
-    const payload = { version: '6.0', shiftStart: shiftStart, movs: movs, ranges: ranges, history: history };
+    const payload = { version: '8.0', shiftStart: shiftStart, movs: movs, ranges: ranges, history: history };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
@@ -734,7 +732,7 @@
         if (d.history) { history = d.history; localStorage.setItem('v6_history', JSON.stringify(history)); }
         if (d.movs) { movs = d.movs; localStorage.setItem('v6_movs', JSON.stringify(movs)); }
         if (d.ranges) { ranges = d.ranges; localStorage.setItem('v6_ranges', JSON.stringify(ranges)); }
-        if (d.shiftStart) { shiftStart = d.shiftStart; localStorage.setItem('v6_start', shiftStart); }
+        if (d.shiftStart) { shiftStart = data.shiftStart; localStorage.setItem('v6_start', shiftStart); }
         alert('Base de datos cargada con exito.');
         updateUI(); renderMonth();
       } catch (err) { alert('Archivo no valido.'); }
@@ -747,112 +745,63 @@
       history = []; localStorage.removeItem('v6_history'); renderMonth();
     }
   }
-  function matchVoiceWord(rawText) {
+
+  function processVoiceCommand(rawText, srcLabel) {
     const t = rawText.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
-    if (!t) return null;
+    if (!t) return false;
+
+    const badge = document.getElementById('voiceBadge');
+    if (badge) {
+      badge.innerText = 'Voz: ' + rawText.slice(-16);
+      badge.className = 'badge listening';
+    }
+
     const words = t.split(/[\s,.;:!?]+/);
     const has = (arr) => arr.some(w => words.includes(w));
 
-    if (has(['semipalet','semi','masiva','cinco','5','rs'])) return 'RS';
-    if (has(['reposicion','paleta','picking','cuatro','4','rp'])) return 'RP';
-    if (has(['dinamica','merma','carril','tres','3','rk'])) return 'RK';
-    if (has(['reubicacion','cambio','f10','dos','2','ru'])) return 'RU';
-    if (has(['entrada','muelle','listo','uno','1','ep'])) return 'EP';
-    return null;
+    // 1. Comandos de Turno y Navegacion
+    if (t.includes('iniciar turno') || t.includes('empezar turno')) { startShift(); return true; }
+    if (t.includes('finalizar jornada') || t.includes('cerrar turno')) { endShift(true); return true; }
+    if (t.includes('reiniciar turno')) { clearCurrentDay(true); return true; }
+    if (t.includes('turno hoy')) { switchTab('day'); return true; }
+    if (t.includes('buscar dia')) { switchTab('search'); return true; }
+    if (t.includes('hoja mes') || t.includes('incentivos')) { switchTab('month'); return true; }
+    if (has(['deshacer', 'borrar'])) { undoLast(true); return true; }
+
+    // 2. Preseleccion de Movimiento (al pinchar el palet)
+    let movType = null;
+    if (has(['semipalet', 'semi', 'masiva', 'cinco', '5', 'rs'])) movType = 'RS';
+    else if (has(['reposicion', 'paleta', 'picking', 'cuatro', '4', 'rp'])) movType = 'RP';
+    else if (has(['dinamica', 'merma', 'carril', 'tres', '3', 'rk'])) movType = 'RK';
+    else if (has(['reubicacion', 'cambio', 'f10', 'dos', '2', 'ru'])) movType = 'RU';
+    else if (has(['entrada', 'muelle', 'uno', '1', 'ep'])) movType = 'EP';
+
+    if (movType) {
+      preselectMov(movType);
+    }
+
+    // 3. Confirmacion con "Listo" (al ubicar el palet)
+    if (has(['listo', 'hecho', 'ok', 'confirmar', 'fin'])) {
+      confirmPendingMov(srcLabel || 'Voz');
+      return true;
+    }
+
+    return Boolean(movType);
   }
 
   let fallbackTimer = null;
   function checkFallbackText(el) {
     clearTimeout(fallbackTimer);
-    const matched = matchVoiceWord(el.value);
-    if (matched) {
+    if (processVoiceCommand(el.value, 'Teclado')) {
       el.value = '';
-      addMov(matched, 'VozTeclado');
       setTimeout(() => el.focus(), 100);
     } else {
-      fallbackTimer = setTimeout(() => {
-        el.value = '';
-        el.focus();
-      }, 1800);
+      fallbackTimer = setTimeout(() => { el.value = ''; el.focus(); }, 1800);
     }
   }
 
-  function toggleVoice() {
-    const badge = document.getElementById('voiceBadge');
-    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SR) {
-      document.getElementById('voiceTextFallback').focus();
-      badge.innerText = 'Usa micro teclado';
-      return;
-    }
-    if (isListening) {
-      isListening = false;
-      try { if (recognition) recognition.abort(); } catch (e) {}
-      badge.innerText = 'Voz: Apagada';
-      badge.className = 'badge';
-      return;
-    }
-
-    keepAwake();
-    try {
-      recognition = new SR();
-      recognition.lang = 'es-ES';
-      recognition.continuous = false;
-      recognition.interimResults = true;
-
-      recognition.onstart = () => {
-        isListening = true;
-        badge.innerText = 'Habla ahora...';
-        badge.className = 'badge listening';
-      };
-
-      recognition.onresult = (ev) => {
-        for (let i = ev.resultIndex; i < ev.results.length; i++) {
-          const txt = ev.results[i][0].transcript;
-          badge.innerText = 'Oido: ' + txt.slice(-15);
-          const matched = matchVoiceWord(txt);
-          if (matched) {
-            addMov(matched, 'Voz');
-            isListening = false;
-            try { recognition.abort(); } catch (e) {}
-            badge.innerText = 'OK: ' + matched;
-            badge.className = 'badge';
-            return;
-          }
-        }
-      };
-
-      recognition.onerror = (e) => {
-        isListening = false;
-        badge.innerText = 'Usa micro teclado';
-        badge.className = 'badge';
-        document.getElementById('voiceTextFallback').focus();
-      };
-
-      recognition.onend = () => {
-        isListening = false;
-        if (badge.classList.contains('listening')) {
-          badge.innerText = 'Voz: Lista';
-          badge.className = 'badge';
-        }
-      };
-
-      recognition.start();
-    } catch (err) {
-      isListening = false;
-      document.getElementById('voiceTextFallback').focus();
-    }
-  }
   window.recibirVozApp = function(texto) {
-    const badge = document.getElementById('voiceBadge');
-    if (badge) {
-      badge.innerText = 'App: ' + String(texto).slice(-16);
-      badge.className = 'badge listening';
-    }
-    const matched = matchVoiceWord(String(texto));
-    if (matched) {
-      addMov(matched, 'VozApp');
-    }
+    processVoiceCommand(String(texto), 'AppVoz');
   };
 
   setInterval(updateUI, 1000);
@@ -860,13 +809,3 @@
 </script>
 </body>
 </html>
-
-
-
-
-
-
-
-
-
-
