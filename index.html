@@ -732,7 +732,7 @@
         if (d.history) { history = d.history; localStorage.setItem('v6_history', JSON.stringify(history)); }
         if (d.movs) { movs = d.movs; localStorage.setItem('v6_movs', JSON.stringify(movs)); }
         if (d.ranges) { ranges = d.ranges; localStorage.setItem('v6_ranges', JSON.stringify(ranges)); }
-        if (d.shiftStart) { shiftStart = data.shiftStart; localStorage.setItem('v6_start', shiftStart); }
+        if (d.shiftStart) { shiftStart = d.shiftStart; localStorage.setItem('v6_start', shiftStart); }
         alert('Base de datos cargada con exito.');
         updateUI(); renderMonth();
       } catch (err) { alert('Archivo no valido.'); }
@@ -809,3 +809,4 @@
 </script>
 </body>
 </html>
+
