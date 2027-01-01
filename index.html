@@ -89,6 +89,11 @@
   <div id="viewMonth" class="hidden"></div>
   <input type="file" id="restoreFile" accept=".json" class="hidden" onchange="restoreDB(this)">
 <script>
+  window.onerror = function(msg, url, line) {
+    var d = document.getElementById('dateDisplay');
+    if (d) { d.style.color = '#ef4444'; d.innerText = 'Error L' + line + ': ' + msg; }
+    return false;
+  };
   const ANTI_BOUNCE_MS = 1600, DEAD_TIME_SEC = 240;
   let shiftStart = localStorage.getItem('v6_start') || null;
   let movs = JSON.parse(localStorage.getItem('v6_movs') || '[]');
@@ -498,8 +503,9 @@
     if (has(['listo','hecho','ok','confirmar','fin'])) confirmPendingMov('AppVoz');
   };
 
-  window.onload = function() { updateUI(); setInterval(updateUI, 1000); };
-  try { updateUI(); } catch(e) {}
+  setInterval(updateUI, 1000);
+  updateUI();
 </script>
 </body>
 </html>
+
