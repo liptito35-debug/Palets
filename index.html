@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Contador Palets v8</title>
+<title>Contador Inteligente de Palets</title>
 <style>
   :root { --bg:#0f172a; --card:#1e293b; --text:#f8fafc; --muted:#94a3b8; --green:#16a34a; --yellow:#eab308; --red:#dc2626; --blue:#2563eb; }
   * { box-sizing:border-box; font-family:system-ui,-apple-system,sans-serif; user-select:none; -webkit-user-select:none; }
@@ -44,7 +44,7 @@
 </head>
 <body>
   <div class="top-bar">
-    <div><div class="date-str" id="dateDisplay">Cargando...</div><strong id="clock">--:--:--</strong> <small id="breakTag" style="color:#eab308;font-weight:bold;"></small></div>
+    <div><div class="date-str" id="dateDisplay">Iniciando...</div><strong id="clock">--:--:--</strong> <small id="breakTag" style="color:#eab308;font-weight:bold;"></small></div>
     <span id="voiceBadge" class="badge">Voz: Lista App</span>
   </div>
   <div class="tabs">
@@ -89,19 +89,16 @@
   <div id="viewMonth" class="hidden"></div>
   <input type="file" id="restoreFile" accept=".json" class="hidden" onchange="restoreDB(this)">
 <script>
-  window.onerror = function(msg, url, line) {
-    var d = document.getElementById('dateDisplay');
-    if (d) { d.style.color = '#ef4444'; d.innerText = 'Error L' + line + ': ' + msg; }
-    return false;
-  };
-    const memStore = {};
-  function getStoreObj() {
-    try {
-      if (window.localStorage) { window.sSet('_t', '1'); window.sRemove('_t'); return window.localStorage; }
-    } catch (e) {}
-    return null;
-  }
-  const realLS = getStoreObj();
+  const memStore = {};
+  let realLS = null;
+  try {
+    if (window.localStorage) {
+      window.localStorage.setItem('_t', '1');
+      window.localStorage.removeItem('_t');
+      realLS = window.localStorage;
+    }
+  } catch (e) {}
+
   function sGet(k) {
     if (realLS) return realLS.getItem(k);
     try { const wn = JSON.parse(window.name || '{}'); if (k in wn) return wn[k]; } catch (e) {}
@@ -117,30 +114,8 @@
     delete memStore[k];
     try { const wn = JSON.parse(window.name || '{}'); delete wn[k]; window.name = JSON.stringify(wn); } catch (e) {}
   }
-    const memStore = {};
-  function getStoreObj() {
-    try {
-      if (window.localStorage) { window.sSet('_t', '1'); window.sRemove('_t'); return window.localStorage; }
-    } catch (e) {}
-    return null;
-  }
-  const realLS = getStoreObj();
-  function sGet(k) {
-    if (realLS) return realLS.getItem(k);
-    try { const wn = JSON.parse(window.name || '{}'); if (k in wn) return wn[k]; } catch (e) {}
-    return (k in memStore) ? memStore[k] : null;
-  }
-  function sSet(k, v) {
-    if (realLS) { realLS.setItem(k, v); return; }
-    memStore[k] = v;
-    try { const wn = JSON.parse(window.name || '{}'); wn[k] = v; window.name = JSON.stringify(wn); } catch (e) {}
-  }
-  function sRemove(k) {
-    if (realLS) { realLS.removeItem(k); return; }
-    delete memStore[k];
-    try { const wn = JSON.parse(window.name || '{}'); delete wn[k]; window.name = JSON.stringify(wn); } catch (e) {}
-  }
-  const ANTI_BOUNCE_MS = 1600, DEAD_TIME_SEC = 240;
+
+  const ANTI_BOUNCE_MS = 1500, DEAD_TIME_SEC = 240;
   let shiftStart = sGet('v6_start') || null;
   let movs = JSON.parse(sGet('v6_movs') || '[]');
   let ranges = JSON.parse(sGet('v6_ranges') || '[]');
@@ -200,6 +175,7 @@
     if (pendingType === type) addMov(type, 'Toque');
     else preselectMov(type);
   }
+
   function addMov(type, src) {
     const nowMs = Date.now();
     if (nowMs - lastTap < ANTI_BOUNCE_MS) return;
@@ -233,7 +209,6 @@
     if (navigator.vibrate) navigator.vibrate([100, 40, 100]);
     updateUI();
   }
-
   function addTimeRange() {
     const sStr = prompt('Inicio (ej. 14:00):', '14:00'); if (!sStr) return;
     const eStr = prompt('Fin (ej. 17:37):', '17:37'); if (!eStr) return;
@@ -245,6 +220,7 @@
     sSet('v6_ranges', JSON.stringify(ranges));
     updateUI();
   }
+
   function endShift(byVoice) {
     if (movs.length === 0 && ranges.length === 0) { if (!byVoice) alert('Sin datos hoy.'); return; }
     if (!byVoice && !confirm('Finalizar jornada y guardar en Hoja Mes?')) return;
@@ -290,10 +266,10 @@
   function clearCurrentDay(byVoice) {
     if (!byVoice && !confirm('Reiniciar turno actual?')) return;
     movs = []; testMovs = []; ranges = []; shiftStart = null; pendingType = null; pendingStartTs = null;
-    sRemove('v6_movs'); sRemove('v6_ranges'); sRemove('v6_start');
-    sRemove('v8_pending_type'); sRemove('v8_pending_ts');
+    sRemove('v6_movs'); sRemove('v6_ranges'); sRemove('v6_start'); sRemove('v8_pending_type'); sRemove('v8_pending_ts');
     updateUI();
   }
+
   function fmtSec(s) { const m = Math.floor(s / 60), sec = s % 60; return m + 'm ' + (sec < 10 ? '0' : '') + sec + 's'; }
 
   function updateUI() {
@@ -365,76 +341,63 @@
     document.getElementById('justList').innerText = ranges.length > 0 ? ranges.map(r => r.start + '-' + r.end + ' ' + r.reason).join(', ') : 'Ninguno';
     document.getElementById('logBox').innerHTML = list.slice().reverse().map(m => '<div class="log-row"><span>#' + m.id + ' [' + m.type + '] ' + m.time + '</span><span>' + fmtSec(m.netSec) + '</span></div>').join('');
   }
-  function fmtSec(s) { const m = Math.floor(s / 60), sec = s % 60; return m + 'm ' + (sec < 10 ? '0' : '') + sec + 's'; }
+  let selDate = new Date().toISOString().slice(0, 10);
+  function setSDate(d) { if (d) { selDate = d; renderSearch(); } }
+  function stepSDay(delta) {
+    const d = new Date(selDate + 'T12:00:00');
+    d.setDate(d.getDate() + delta);
+    selDate = d.toISOString().slice(0, 10);
+    renderSearch();
+  }
 
-  function updateUI() {
-    const now = new Date();
-    const dias = ['Domingo','Lunes','Martes','Miercoles','Jueves','Viernes','Sabado'];
-    const meses = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
-    document.getElementById('dateDisplay').innerText = dias[now.getDay()] + ', ' + now.getDate() + ' ' + meses[now.getMonth()] + ' ' + now.getFullYear();
-    document.getElementById('clock').innerText = now.toTimeString().slice(0, 8);
-
-    const mins = now.getHours() * 60 + now.getMinutes();
-    document.getElementById('breakTag').innerText = (mins >= 1200 && mins < 1230) ? '[PAUSA 20:00-20:30]' : (mins >= 1308 ? '[CIERRE 21:48]' : '');
-
-    const bStart = document.getElementById('btnStart');
-    bStart.innerText = shiftStart ? 'INICIADO ' + new Date(shiftStart).toTimeString().slice(0, 5) : 'INICIAR TURNO';
-    bStart.classList.toggle('started', Boolean(shiftStart));
-
-    const names = { EP:'EP (Entrada)', RU:'RU (Reubicacion)', RK:'RK (Dinamica)', RP:'RP (Reposicion)', RS:'RS (Semipalet)' };
-    ['EP','RU','RK','RP','RS'].forEach(k => document.getElementById('btn' + k).classList.toggle('selected-mov', pendingType === k));
-
-    const banner = document.getElementById('pendingBanner');
-    if (pendingType) {
-      banner.classList.add('active');
-      const sec = pendingStartTs ? Math.max(0, Math.round((now - new Date(pendingStartTs)) / 1000)) : 0;
-      banner.innerText = 'MARCADO: ' + names[pendingType] + ' (' + fmtSec(sec) + ') -> Di "LISTO"';
-    } else { banner.classList.remove('active'); }
-
-    const list = shiftStart ? movs : testMovs;
-    const c = { EP:0, RU:0, RK:0, RP:0, RS:0 }, ct = { EP:0, RU:0, RK:0, RP:0, RS:0 };
-    let sumNet = 0, sumClean = 0;
-    list.forEach(m => { c[m.type]++; ct[m.type] += m.cleanSec; sumNet += m.netSec; sumClean += m.cleanSec; });
-
-    document.getElementById('totalPalets').innerText = list.length;
-    const otherMins = ranges.reduce((s, r) => s + r.mins, 0);
-    const maqMins = Math.max(0, 480 - otherMins);
-    const eq8 = maqMins > 0 ? Math.round((list.length / (maqMins / 60)) * 8) : 0;
-    document.getElementById('rawCountLine').innerText = 'Maquina: ' + Math.floor(maqMins/60) + 'h ' + (maqMins%60) + 'm | Equiv. 8h: ' + eq8;
-
-    ['EP','RU','RK','RP','RS'].forEach(k => {
-      document.getElementById('cnt' + k).innerText = c[k];
-      document.getElementById('stat' + k).innerText = c[k] > 0 ? (c[k] / (ct[k] / 3600)).toFixed(1).replace('.', ',') + ' p/h (' + fmtSec(Math.round(ct[k]/c[k])) + ')' : k;
-    });
-
-    const deadSec = Math.max(0, sumNet - sumClean);
-    document.getElementById('avgOfAvgs').innerText = Math.round(deadSec / 60) + ' min';
-
-    let pace = 0;
-    if (shiftStart && list.length > 0) {
-      const stDate = new Date(shiftStart), endCap = new Date(now);
-      if (now.getHours() >= 22 || (now.getHours() === 21 && now.getMinutes() >= 48)) endCap.setHours(21, 48, 0, 0);
-      let actMs = Math.max(60000, endCap - stDate);
-      const b1 = new Date(now); b1.setHours(20, 0, 0, 0); const b2 = new Date(now); b2.setHours(20, 30, 0, 0);
-      const ov1 = Math.max(stDate.getTime(), b1.getTime()), ov2 = Math.min(endCap.getTime(), b2.getTime());
-      if (ov2 > ov1) actMs -= (ov2 - ov1);
-      actMs = Math.max(60000, actMs - (deadSec * 1000) - (otherMins * 60000));
-      pace = list.length / (actMs / 3600000);
+  function renderSearch() {
+    const v = document.getElementById('viewSearch');
+    const sorted = history.slice().sort((a, b) => a.date.localeCompare(b.date));
+    if (sorted.length > 0 && !sorted.some(x => x.date === selDate) && selDate === new Date().toISOString().slice(0, 10)) {
+      selDate = sorted[sorted.length - 1].date;
     }
-    document.getElementById('prodPace').innerText = pace.toFixed(2).replace('.', ',') + ' p/h';
 
-    const box = document.getElementById('mainBox'), stLine = document.getElementById('statusLine');
-    box.className = 'main-box';
-    if (!shiftStart) { stLine.innerText = 'MODO PRUEBA - Di "Iniciar turno"'; }
-    else if (list.length === 0) { stLine.innerText = 'Turno iniciado - Di movimiento + "Listo"'; }
-    else if (pace >= 26) { box.classList.add('ok'); stLine.innerText = 'OBJETIVO OK (' + eq8 + ' palets)'; }
-    else if (pace >= 25.5) { box.classList.add('warn'); stLine.innerText = 'REDONDEO OK (' + eq8 + ' palets)'; }
-    else { box.classList.add('bad'); stLine.innerText = 'RITMO BAJO (>= 25,50 p/h)'; }
+    let html = '<div class="month-card"><div style="display:grid;grid-template-columns:auto 1fr auto;gap:6px;">' +
+      '<button class="btn-sec" onclick="stepSDay(-1)">&lt; Ant</button>' +
+      '<input type="date" value="' + selDate + '" onchange="setSDate(this.value)" style="width:100%;padding:8px;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#fff;font-weight:bold;text-align:center;">' +
+      '<button class="btn-sec" onclick="stepSDay(1)">Sig &gt;</button></div>' +
+      '<div style="margin-top:8px;display:flex;gap:5px;overflow-x:auto;">' +
+      sorted.map(d => '<button onclick="setSDate(\'' + d.date + '\')" style="padding:4px 8px;border-radius:12px;border:none;font-size:0.72rem;font-weight:bold;background:' + (d.date === selDate ? '#2563eb' : '#334155') + ';color:#fff;">' + d.date + '</button>').join('') + '</div></div>';
 
-    const last = list[list.length - 1];
-    document.getElementById('lastTime').innerText = last ? fmtSec(last.netSec) + ' (' + last.type + ')' : '--:--';
-    document.getElementById('justList').innerText = ranges.length > 0 ? ranges.map(r => r.start + '-' + r.end + ' ' + r.reason).join(', ') : 'Ninguno';
-    document.getElementById('logBox').innerHTML = list.slice().reverse().map(m => '<div class="log-row"><span>#' + m.id + ' [' + m.type + '] ' + m.time + '</span><span>' + fmtSec(m.netSec) + '</span></div>').join('');
+    const recs = sorted.filter(d => d.date === selDate);
+    if (recs.length === 0) {
+      html += '<div class="month-card" style="text-align:center;color:var(--muted);">Sin datos el ' + selDate + '</div>';
+    } else {
+      recs.forEach(d => {
+        if (d.kind === 'BAJA' || d.kind === 'FRUTA_DIA') {
+          html += '<div class="month-card"><strong>' + d.date + '</strong> - ' + d.motives + '</div>';
+          return;
+        }
+        const c = d.counts || { EP:0, RU:0, RK:0, RP:0, RS:0 };
+        const ct = d.cleanTimes || { EP:0, RU:0, RK:0, RP:0, RS:0 };
+        const avg = (k) => c[k] > 0 ? fmtSec(Math.round(ct[k] / c[k])) : '--:--';
+        html += '<div class="month-card" style="border:2px solid ' + (d.ok ? '#16a34a' : '#dc2626') + ';">' +
+          '<strong>' + d.date + '</strong> | Maquina: ' + d.machineHours + 'h<br>' +
+          '<div style="font-size:2rem;font-weight:900;">' + d.total + ' palets (' + d.prodReal.toFixed(2).replace('.', ',') + ' p/h)</div>' +
+          '<div style="font-size:0.8rem;margin-top:4px;">EP:' + c.EP + ' (' + avg('EP') + ') | RU:' + c.RU + ' (' + avg('RU') + ')<br>' +
+          'RK:' + c.RK + ' (' + avg('RK') + ') | RP:' + c.RP + ' (' + avg('RP') + ') | RS:' + c.RS + ' (' + avg('RS') + ')<br>' +
+          'Motivos: ' + d.motives + '</div></div>';
+      });
+    }
+    v.innerHTML = html;
+  }
+
+  function addFullDay(kind) {
+    const dt = prompt('Fecha (AAAA-MM-DD):', new Date().toISOString().slice(0, 10));
+    if (!dt || dt.length !== 10) return;
+    if (kind === 'FRUTA') {
+      const m = prompt('Motivo:', 'Fruta dia completo') || 'Fruta';
+      history.push({ date: dt, month: dt.slice(0, 7), kind: 'FRUTA_DIA', machineHours: 0, otherHours: 8, total: 0, prodReal: 0, ok: true, counts: { EP:0, RU:0, RK:0, RP:0, RS:0 }, motives: m });
+    } else {
+      history.push({ date: dt, month: dt.slice(0, 7), kind: 'BAJA', machineHours: 0, otherHours: 0, total: 0, prodReal: 0, ok: true, counts: { EP:0, RU:0, RK:0, RP:0, RS:0 }, motives: 'Baja' });
+    }
+    sSet('v6_history', JSON.stringify(history));
+    renderMonth();
   }
   function renderMonth() {
     const v = document.getElementById('viewMonth');
@@ -496,7 +459,6 @@
     a.download = 'Hoja_Incentivos_' + new Date().toISOString().slice(0, 7) + '.csv';
     a.click();
   }
-
   function backupDB() {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([JSON.stringify({ shiftStart, movs, ranges, history })], { type: 'application/json' }));
@@ -554,6 +516,3 @@
 </script>
 </body>
 </html>
-
-
-
