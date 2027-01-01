@@ -94,14 +94,60 @@
     if (d) { d.style.color = '#ef4444'; d.innerText = 'Error L' + line + ': ' + msg; }
     return false;
   };
+    const memStore = {};
+  function getStoreObj() {
+    try {
+      if (window.localStorage) { window.sSet('_t', '1'); window.sRemove('_t'); return window.localStorage; }
+    } catch (e) {}
+    return null;
+  }
+  const realLS = getStoreObj();
+  function sGet(k) {
+    if (realLS) return realLS.getItem(k);
+    try { const wn = JSON.parse(window.name || '{}'); if (k in wn) return wn[k]; } catch (e) {}
+    return (k in memStore) ? memStore[k] : null;
+  }
+  function sSet(k, v) {
+    if (realLS) { realLS.setItem(k, v); return; }
+    memStore[k] = v;
+    try { const wn = JSON.parse(window.name || '{}'); wn[k] = v; window.name = JSON.stringify(wn); } catch (e) {}
+  }
+  function sRemove(k) {
+    if (realLS) { realLS.removeItem(k); return; }
+    delete memStore[k];
+    try { const wn = JSON.parse(window.name || '{}'); delete wn[k]; window.name = JSON.stringify(wn); } catch (e) {}
+  }
+    const memStore = {};
+  function getStoreObj() {
+    try {
+      if (window.localStorage) { window.sSet('_t', '1'); window.sRemove('_t'); return window.localStorage; }
+    } catch (e) {}
+    return null;
+  }
+  const realLS = getStoreObj();
+  function sGet(k) {
+    if (realLS) return realLS.getItem(k);
+    try { const wn = JSON.parse(window.name || '{}'); if (k in wn) return wn[k]; } catch (e) {}
+    return (k in memStore) ? memStore[k] : null;
+  }
+  function sSet(k, v) {
+    if (realLS) { realLS.setItem(k, v); return; }
+    memStore[k] = v;
+    try { const wn = JSON.parse(window.name || '{}'); wn[k] = v; window.name = JSON.stringify(wn); } catch (e) {}
+  }
+  function sRemove(k) {
+    if (realLS) { realLS.removeItem(k); return; }
+    delete memStore[k];
+    try { const wn = JSON.parse(window.name || '{}'); delete wn[k]; window.name = JSON.stringify(wn); } catch (e) {}
+  }
   const ANTI_BOUNCE_MS = 1600, DEAD_TIME_SEC = 240;
-  let shiftStart = localStorage.getItem('v6_start') || null;
-  let movs = JSON.parse(localStorage.getItem('v6_movs') || '[]');
-  let ranges = JSON.parse(localStorage.getItem('v6_ranges') || '[]');
-  let history = JSON.parse(localStorage.getItem('v6_history') || '[]');
+  let shiftStart = sGet('v6_start') || null;
+  let movs = JSON.parse(sGet('v6_movs') || '[]');
+  let ranges = JSON.parse(sGet('v6_ranges') || '[]');
+  let history = JSON.parse(sGet('v6_history') || '[]');
   let testMovs = [];
-  let pendingType = localStorage.getItem('v8_pending_type') || null;
-  let pendingStartTs = localStorage.getItem('v8_pending_ts') || null;
+  let pendingType = sGet('v8_pending_type') || null;
+  let pendingStartTs = sGet('v8_pending_ts') || null;
   let lastTap = 0;
 
   function beep(f, d) {
@@ -130,7 +176,7 @@
     if (shiftStart) return;
     testMovs = [];
     shiftStart = new Date().toISOString();
-    localStorage.setItem('v6_start', shiftStart);
+    sSet('v6_start', shiftStart);
     beep(1100, 0.25);
     updateUI();
   }
@@ -138,8 +184,8 @@
   function preselectMov(type) {
     pendingType = type;
     pendingStartTs = new Date().toISOString();
-    localStorage.setItem('v8_pending_type', pendingType);
-    localStorage.setItem('v8_pending_ts', pendingStartTs);
+    sSet('v8_pending_type', pendingType);
+    sSet('v8_pending_ts', pendingStartTs);
     beep(620, 0.12);
     if (navigator.vibrate) navigator.vibrate(60);
     updateUI();
@@ -176,12 +222,12 @@
 
     pendingType = type;
     pendingStartTs = now.toISOString();
-    localStorage.setItem('v8_pending_type', pendingType);
-    localStorage.setItem('v8_pending_ts', pendingStartTs);
+    sSet('v8_pending_type', pendingType);
+    sSet('v8_pending_ts', pendingStartTs);
 
     const item = { id: (shiftStart ? movs.length : testMovs.length) + 1, type: type, ts: now.toISOString(), time: now.toTimeString().slice(0, 8), netSec: netSec, cleanSec: cleanSec, src: src || 'Toque' };
     if (!shiftStart) { testMovs.push(item); }
-    else { movs.push(item); localStorage.setItem('v6_movs', JSON.stringify(movs)); }
+    else { movs.push(item); sSet('v6_movs', JSON.stringify(movs)); }
 
     beep(980, 0.18);
     if (navigator.vibrate) navigator.vibrate([100, 40, 100]);
@@ -196,7 +242,7 @@
     const m1 = p(sStr), m2 = p(eStr);
     if (isNaN(m1) || isNaN(m2) || m2 <= m1) { alert('Hora no valida'); return; }
     ranges.push({ start: sStr, end: eStr, startMin: m1, endMin: m2, mins: m2 - m1, reason: reason.trim() });
-    localStorage.setItem('v6_ranges', JSON.stringify(ranges));
+    sSet('v6_ranges', JSON.stringify(ranges));
     updateUI();
   }
   function endShift(byVoice) {
@@ -230,13 +276,13 @@
     const motives = ranges.map(r => r.start + '-' + r.end + ' ' + r.reason).join(' | ') || ('Inicio: ' + stDate.toTimeString().slice(0, 5));
 
     history.push({ date: dateStr, month: dateStr.slice(0, 7), kind: 'TRABAJO', machineHours: machineHours, otherHours: otherHours, total: total, prodReal: prodReal, ok: prodReal >= 25.5, counts: counts, cleanTimes: cleanTimes, motives: motives, movs: movs });
-    localStorage.setItem('v6_history', JSON.stringify(history));
+    sSet('v6_history', JSON.stringify(history));
     clearCurrentDay(true);
     switchTab('month');
   }
 
   function undoLast(byVoice) {
-    if (shiftStart) { if (movs.length === 0) return; if (!byVoice && !confirm('Borrar ultimo?')) return; movs.pop(); localStorage.setItem('v6_movs', JSON.stringify(movs)); }
+    if (shiftStart) { if (movs.length === 0) return; if (!byVoice && !confirm('Borrar ultimo?')) return; movs.pop(); sSet('v6_movs', JSON.stringify(movs)); }
     else { if (testMovs.length === 0) return; testMovs.pop(); }
     updateUI();
   }
@@ -244,8 +290,8 @@
   function clearCurrentDay(byVoice) {
     if (!byVoice && !confirm('Reiniciar turno actual?')) return;
     movs = []; testMovs = []; ranges = []; shiftStart = null; pendingType = null; pendingStartTs = null;
-    localStorage.removeItem('v6_movs'); localStorage.removeItem('v6_ranges'); localStorage.removeItem('v6_start');
-    localStorage.removeItem('v8_pending_type'); localStorage.removeItem('v8_pending_ts');
+    sRemove('v6_movs'); sRemove('v6_ranges'); sRemove('v6_start');
+    sRemove('v8_pending_type'); sRemove('v8_pending_ts');
     updateUI();
   }
   function fmtSec(s) { const m = Math.floor(s / 60), sec = s % 60; return m + 'm ' + (sec < 10 ? '0' : '') + sec + 's'; }
@@ -464,10 +510,10 @@
     r.onload = (e) => {
       try {
         const d = JSON.parse(e.target.result);
-        if (d.history) { history = d.history; localStorage.setItem('v6_history', JSON.stringify(history)); }
-        if (d.movs) { movs = d.movs; localStorage.setItem('v6_movs', JSON.stringify(movs)); }
-        if (d.ranges) { ranges = d.ranges; localStorage.setItem('v6_ranges', JSON.stringify(ranges)); }
-        if (d.shiftStart) { shiftStart = d.shiftStart; localStorage.setItem('v6_start', shiftStart); }
+        if (d.history) { history = d.history; sSet('v6_history', JSON.stringify(history)); }
+        if (d.movs) { movs = d.movs; sSet('v6_movs', JSON.stringify(movs)); }
+        if (d.ranges) { ranges = d.ranges; sSet('v6_ranges', JSON.stringify(ranges)); }
+        if (d.shiftStart) { shiftStart = d.shiftStart; sSet('v6_start', shiftStart); }
         alert('Copia restaurada.'); updateUI(); renderMonth();
       } catch (err) { alert('Archivo no valido.'); }
     };
@@ -508,4 +554,6 @@
 </script>
 </body>
 </html>
+
+
 
